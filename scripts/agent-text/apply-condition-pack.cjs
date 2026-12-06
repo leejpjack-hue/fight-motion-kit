@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Overlay an ablation text pack onto the working tree.
- * Differs ONLY agent-facing markdown (AGENTS.md + skills/*/SKILL.md).
+ * Differs ONLY agent-facing markdown (AGENTS.md + skills/<name>/SKILL.md).
  *
  * Usage: node scripts/agent-text/apply-condition-pack.cjs A-full|B-domain|C-minimal
  */

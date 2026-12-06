@@ -1,0 +1,47 @@
+{
+  "id": "hm-pf-51-skill-pack",
+  "holds_unchanged": ["HM-PF-27", "HM-PF-28", "HM-PF-47", "HM-PF-48"],
+  "sequence": [
+    { "step": 1, "name": "hm-character-lock", "file": "skills/hm-character-lock/SKILL.md", "kind": "shipped" },
+    { "step": 2, "name": "hm-storyboard-cantonese", "file": "skills/hm-storyboard-cantonese/SKILL.md", "kind": "shipped" },
+    { "step": 3, "name": "hm-rhythm-pacing", "file": "skills/hm-rhythm-pacing/SKILL.md", "kind": "shipped" },
+    { "step": 4, "name": "hm-cam-grammar-scene", "file": "skills/hm-cam-grammar-scene/SKILL.md", "kind": "shipped" },
+    { "step": 5, "name": "hm-cam-shot-author", "file": "skills/hm-cam-shot-author/SKILL.md", "kind": "shipped" },
+    { "step": 6, "name": "hm-spritegen-handoff", "file": "skills/hm-spritegen-handoff/SKILL.md", "kind": "shipped" },
+    { "step": 7, "name": "hm-bg-scene-author", "file": "skills/hm-bg-scene-author/SKILL.md", "kind": "shipped" },
+    { "step": 8, "name": "hm-fg-layer-author", "file": "skills/hm-fg-layer-author/SKILL.md", "kind": "shipped" },
+    { "step": 9, "name": "html-motion-fight-video", "file": "skills/html-motion-fight-video/SKILL.md", "kind": "shipped" },
+    { "step": 9, "name": "hm-compose-fx-impact", "file": "skills/hm-compose-fx-impact/SKILL.md", "kind": "shipped" },
+    { "step": 10, "name": "hm-voice-track", "file": "skills/hm-voice-track/SKILL.md", "kind": "designed-hold" }
+  ],
+  "composer_scripts": [
+    "skills/html-motion-composer/scripts/build-project.cjs",
+    "skills/html-motion-composer/scripts/export-project.cjs",
+    "skills/html-motion-composer/scripts/frame-qa.cjs"
+  ],
+  "fight_video_rules": {
+    "no_openai_yaml": true,
+    "never_manufacture_go": true,
+    "voice_hold": true
+  },
+  "spritegen_rules": {
+    "generation_outside_fe": true,
+    "file_api_import_only": true,
+    "first_path_strip_png_json": true,
+    "reject_credential_files": true,
+    "sg00_schema_sot": true,
+    "brief_path": "/workspace/hr/briefs/sprite-gen-html-motion-2026-11-07.md",
+    "external_host_hint": "sprite-gen-html-motion-urak.pages.grok.bot",
+    "hm_pf_28_engine_runtime_hold": true
+  },
+  "fg_panel_scroll": {
+    "marker": "HM-FG-PANEL-SCROLL-2026-10-30",
+    "jump_break": "#fgJumpBreak",
+    "jump_cam": "#fgJumpCam"
+  },
+  "storyboard_rules": {
+    "jack_go_gate": "2 Story · Jack GO gate",
+    "require_approve_before_gen_or_rhythm": true,
+    "never_writes_png": true
+  }
+}

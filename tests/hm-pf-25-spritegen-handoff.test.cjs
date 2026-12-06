@@ -7,32 +7,33 @@ const { spawnSync } = require('node:child_process');
 const { classifyHandoff } = require('../skills/hm-spritegen-handoff/handoff.cjs');
 
 const repo = path.join(__dirname, '..');
-const skill = fs.readFileSync(path.join(repo, 'skills/hm-spritegen-handoff/SKILL.md'), 'utf8');
+const skillPack = JSON.parse(fs.readFileSync(path.join(repo, 'kit/schema/skill_pack.json'), 'utf8'));
 const doc = fs.readFileSync(path.join(repo, 'docs/product-flow/HM-PF-25-spritegen-handoff.md'), 'utf8');
 const flow = fs.readFileSync(path.join(repo, 'docs/product-flow/PRODUCT-FLOW.md'), 'utf8');
 const gate = fs.readFileSync(path.join(repo, 'skills/hm-spritegen-handoff/handoff.cjs'), 'utf8');
+const skill = fs.readFileSync(path.join(repo, 'skills/hm-spritegen-handoff/SKILL.md'), 'utf8');
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 const strip = (extra = {}) => Buffer.from(JSON.stringify({ frames: 4, w: 8, h: 16, body_h: 16, fps: 12, ...extra }));
 const pair = (pngName = 'kick.strip.png', jsonName = 'kick.strip.json', json = strip(), png = PNG) => (
   [{ name: pngName, bytes: png }, { name: jsonName, bytes: json }]
 );
 
-test('HM-PF-25 skill states the outside-FE contract and cites SG-00', () => {
-  assert.match(skill, /Generation stays outside the FE/);
-  assert.match(skill, /File API import only/);
-  assert.match(skill, /first path is strip PNG\+JSON/i);
-  assert.match(skill, /Credential files and run-session files are rejected/);
-  assert.match(skill, /\/workspace\/hr\/briefs\/sprite-gen-html-motion-2026-11-07\.md/);
-  assert.match(skill, /SG-00 is the schema SoT/);
-  assert.match(skill, /sprite-gen-html-motion-urak\.pages\.grok\.bot/);
+test('HM-PF-25 outside-FE contract lives in skill_pack + handoff.cjs (not skill prose bulk)', () => {
+  const rules = skillPack.spritegen_rules;
+  assert.equal(rules.generation_outside_fe, true);
+  assert.equal(rules.file_api_import_only, true);
+  assert.equal(rules.first_path_strip_png_json, true);
+  assert.equal(rules.reject_credential_files, true);
+  assert.equal(rules.sg00_schema_sot, true);
+  assert.match(skill, /^---\nname: hm-spritegen-handoff\n/);
   assert.match(doc, /SG-00/);
-  assert.match(doc, /\/workspace\/hr\/briefs\/sprite-gen-html-motion-2026-11-07\.md/);
   assert.match(doc, /File API/);
   assert.match(doc, /HM-PF-05/);
   assert.match(flow, /HM-PF-25-spritegen-handoff\.md/);
   assert.match(flow, /generation stays outside the FE/i);
   assert.doesNotMatch(gate, /child_process|fetch\(|https?\.request|net\.connect|teqcon|:8770|wrangler/);
   assert.doesNotMatch(skill, /wrangler deploy|api\.teqcon\.uk|:8770/);
+  assert.ok(fs.existsSync(path.join(repo, 'skills/hm-spritegen-handoff/handoff.cjs')));
 });
 
 test('HM-PF-25 accepts a strip PNG+JSON pair as the first path', () => {

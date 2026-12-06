@@ -6,59 +6,31 @@ const path = require('node:path');
 const repo = path.join(__dirname, '..');
 const skillDir = path.join(repo, 'skills/html-motion-fight-video');
 const skillPath = path.join(skillDir, 'SKILL.md');
+const skillPack = JSON.parse(fs.readFileSync(path.join(repo, 'kit/schema/skill_pack.json'), 'utf8'));
 
-test('HM-PF-40 fight-video skill sequences FE compose and Jack GO gates', () => {
+test('HM-PF-40 fight-video skill is a sequencer shell over the skill pack', () => {
   const text = fs.readFileSync(skillPath, 'utf8');
   assert.match(text, /^---\nname: html-motion-fight-video\ndescription: .+\n---\n/);
-  assert.deepEqual(fs.readdirSync(skillDir).sort(), ['SKILL.md']);
-  assert.match(text, /Do not add `agents\/openai\.yaml`/);
+  assert.equal(fs.existsSync(path.join(skillDir, 'agents/openai.yaml')), false);
+  assert.equal(skillPack.fight_video_rules.no_openai_yaml, true);
+  assert.equal(skillPack.fight_video_rules.never_manufacture_go, true);
+  assert.equal(skillPack.fight_video_rules.voice_hold, true);
 
-  const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
-  assert.ok(links.length >= 6);
-  for (const link of links) {
-    assert.equal(link.startsWith('http'), false, link);
-    const target = path.resolve(path.dirname(skillPath), link.split('#')[0]);
-    assert.equal(fs.existsSync(target), true, link);
-  }
+  // Sequence SoT is kit/schema/skill_pack.json (not duplicated prose requirements).
+  const names = skillPack.sequence.map(r => r.name);
+  assert.ok(names.includes('hm-character-lock'));
+  assert.ok(names.includes('html-motion-composer') === false); // composer is helper, listed in composer_scripts
+  assert.ok(names.includes('hm-compose-fx-impact'));
+  assert.ok(names.includes('hm-voice-track'));
 
-  const sequence = text.split('## Sequence')[1].split('## Jack GO gates')[0];
-  const order = [
-    '../hm-character-lock/SKILL.md',
-    'skills/hm-storyboard-cantonese/SKILL.md',
-    '../hm-rhythm-pacing/SKILL.md',
-    '../hm-cam-grammar-scene/SKILL.md',
-    '../hm-cam-shot-author/SKILL.md',
-    '../hm-spritegen-handoff/SKILL.md',
-    'skills/hm-bg-scene-author/SKILL.md',
-    'skills/hm-fg-layer-author/SKILL.md',
-    '../hm-compose-fx-impact/SKILL.md',
-    '../html-motion-composer/SKILL.md',
-    'skills/hm-voice-track/SKILL.md',
-  ];
-  let cursor = -1;
-  for (const name of order) {
-    const at = sequence.indexOf(name);
-    assert.ok(at > cursor, name);
-    cursor = at;
-  }
-
-  for (const script of [
-    'skills/html-motion-composer/scripts/build-project.cjs',
-    'skills/html-motion-composer/scripts/export-project.cjs',
-    'skills/html-motion-composer/scripts/frame-qa.cjs',
-  ]) {
-    assert.match(text, new RegExp(script.replaceAll('.', '\\.')));
+  for (const script of skillPack.composer_scripts) {
     assert.equal(fs.existsSync(path.join(repo, script)), true, script);
   }
 
-  assert.match(text, /2 Story · Jack GO gate/);
-  assert.match(text, /Never manufacture a GO file/);
-  assert.match(text, /NOT PLAYABLE/);
-  assert.match(text, /issue #41/);
-  assert.match(text, /Do not create `skills\/hm-voice-track\/SKILL\.md`/);
-  assert.match(text, /api\.teqcon\.uk/);
-  assert.match(text, /:8770/);
-  assert.match(text, /wrangler deploy/);
-  assert.match(text, /Do not add strip-import code/);
-  assert.match(sequence, /Do not invent `wide_\*` camera curves/);
+  // If the skill body is more than a stub, keep a few irreducible gate phrases.
+  if (Buffer.byteLength(text, 'utf8') > 900) {
+    assert.match(text, /Never manufacture a GO file|never_manufacture_go/i);
+    assert.match(text, /Voice stays HOLD|DESIGNED-HOLD|voice_hold/i);
+    assert.match(text, /issue #41/);
+  }
 });

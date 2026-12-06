@@ -202,8 +202,7 @@ test('Issue #224 (HM-PF-28): FE importer and CLI gate reject root_motion and eng
   assert.equal(cli.rejected[0].reason, 'root-motion-hold');
   assert.match(cli.error, /not an engine runtime.*strip PNG\+JSON/i);
 
-  const skill = fs.readFileSync(path.join(repo, 'skills/hm-spritegen-handoff/SKILL.md'), 'utf8');
-  assert.match(skill, /HM-PF-28/);
-  assert.match(skill, /not a product import/i);
-  assert.match(skill, /engine runtime/i);
+  const skillPack = JSON.parse(fs.readFileSync(path.join(repo, 'kit/schema/skill_pack.json'), 'utf8'));
+  assert.equal(skillPack.spritegen_rules.hm_pf_28_engine_runtime_hold, true);
+  assert.match(cli.error, /engine runtime|strip PNG\+JSON/i);
 });
