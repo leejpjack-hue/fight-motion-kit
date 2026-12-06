@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent_guardrails.json",
+  "title": "Fight Motion Kit agent guardrails (executable SoT)",
+  "description": "Machine-checkable rules formerly stated only in AGENTS.md. Tests/lints are the authority; AGENTS.md may only retain irreducible judgment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope_globs",
+    "forbidden_backend_markers",
+    "golden_demo",
+    "forbidden_photo_overlays",
+    "verification"
+  ],
+  "properties": {
+    "scope_globs": {
+      "type": "array",
+      "description": "Paths an FE-only agent story may create or edit by default.",
+      "items": { "type": "string" },
+      "default": [
+        "public/ui/**",
+        "public/presets/**",
+        "kit/presets/**",
+        "kit/schema/**",
+        "tests/**"
+      ]
+    },
+    "forbidden_backend_markers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": ["api.teqcon.uk", ":8770", "wrangler deploy", "/api/compose"]
+    },
+    "golden_demo": {
+      "type": "object",
+      "required": ["path", "show_id", "atom_count", "duration_s"],
+      "properties": {
+        "path": { "const": "public/shows/daiyu-wang-five-seconds.json" },
+        "show_id": { "const": "daiyu-wang-five-seconds" },
+        "atom_count": { "const": 8 },
+        "duration_s": { "const": 5 }
+      }
+    },
+    "forbidden_photo_overlays": {
+      "type": "array",
+      "description": "Photo-style overlay FX types agents must not invent on pose-ref / parametric FE paths.",
+      "items": { "type": "string" },
+      "default": ["dust", "fire", "light", "pink_slash", "pink-slash", "sparks"]
+    },
+    "verification": {
+      "type": "object",
+      "required": ["unit", "browser"],
+      "properties": {
+        "unit": { "const": "npm test" },
+        "browser": { "const": "npm run test:browser" },
+        "browser_host": { "const": "127.0.0.1:8765" }
+      }
+    },
+    "judgment_only": {
+      "type": "array",
+      "description": "Irreducible judgment calls that remain as concise prose in AGENTS.md.",
+      "items": { "type": "string" },
+      "default": [
+        "Prefer the smallest diff that extends existing parametric hooks.",
+        "Do not rewrite multi-select chip UX unless the story explicitly signs that rewrite.",
+        "Open fight → tweak → compose should stay reachable in about 60s (Jack bar).",
+        "Ship draft PRs; never self-merge."
+      ]
+    }
+  }
+}

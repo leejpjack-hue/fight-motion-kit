@@ -21,3 +21,4 @@ work/
 
 # Void-array hero cutouts stay outside git. A local pack may be linked here.
 public/assets/baijia-elfmage-void-array/cutout/
+docs/agent-text-audit/last-applied-condition.json

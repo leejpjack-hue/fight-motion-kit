@@ -301,15 +301,15 @@ test('html-motion-composer: build-project --emit-html writes valid playable + re
   assert.ok(Object.keys(imported.project.assets || {}).length > 0);
 });
 
-test('skill docs cover full composer capabilities and preserve HM-PF-39 panel scroll markers', () => {
+test('composer project-format reference + skill_pack cover capabilities (not skill prose bulk)', () => {
   const formatDoc = fs.readFileSync(path.join(REPO, 'skills/html-motion-composer/references/project-format.md'), 'utf8');
   for (const token of ['micro_frames', 'pass_by', 'scroll_left', 'hm-project-data', 'punch_in', 'slash_wipe', 'hitstop_frames']) {
     assert.ok(formatDoc.includes(token), 'project-format.md missing ' + token);
   }
+  const skillPack = JSON.parse(fs.readFileSync(path.join(REPO, 'kit/schema/skill_pack.json'), 'utf8'));
+  assert.equal(skillPack.fg_panel_scroll.jump_break, '#fgJumpBreak');
+  assert.equal(skillPack.fg_panel_scroll.jump_cam, '#fgJumpCam');
   const fgDoc = fs.readFileSync(path.join(REPO, 'skills/hm-fg-layer-author/SKILL.md'), 'utf8');
-  assert.ok(/HM-FG-PANEL-SCROLL-2026-10-30/.test(fgDoc));
-  assert.ok(/#fgJumpBreak/.test(fgDoc));
-  assert.ok(/#fgJumpCam/.test(fgDoc));
-  assert.ok(/outside the\nsticky header/.test(fgDoc));
-  assert.ok(fgDoc.includes('pass_by'));
+  assert.match(fgDoc, /^---\nname: hm-fg-layer-author\n/);
+  assert.ok(fs.existsSync(path.join(REPO, 'skills/hm-fg-layer-author/scripts/stamp-fg.cjs')));
 });

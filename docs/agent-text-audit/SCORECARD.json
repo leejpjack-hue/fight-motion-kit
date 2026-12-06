@@ -1,0 +1,313 @@
+{
+  "margin": 2,
+  "medians": {
+    "A-full": 19,
+    "B-domain": 20,
+    "C-minimal": 20
+  },
+  "decisions": [
+    {
+      "compare": "A-full vs B-domain",
+      "keep": "B-domain",
+      "reason": "med(A-full)=19 < med(B-domain)+2=22; drop larger pack"
+    },
+    {
+      "compare": "B-domain vs C-minimal",
+      "keep": "C-minimal",
+      "reason": "med(B-domain)=20 < med(C-minimal)+2=22; drop larger pack"
+    }
+  ],
+  "winner": "C-minimal",
+  "rows": [
+    {
+      "run": "A-full-r1",
+      "condition": "A-full",
+      "total": 19,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 1,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-fg-layer-author/fixtures/scene-brief.json",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json",
+        "public/presets/pixelfx_wave1.json",
+        "docs/agent-text-audit/conditions/A-full/AGENTS.md",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "run": "A-full-r2",
+      "condition": "A-full",
+      "total": 19,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 1,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "docs/agent-text-audit/conditions/A-full/AGENTS.md",
+        "docs/agent-text-audit/conditions/A-full/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/A-full/skills/hm-fg-layer-author/SKILL.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "AGENTS.md",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json",
+        "work/ablation/A-full-r2/probe.json"
+      ]
+    },
+    {
+      "run": "A-full-r3",
+      "condition": "A-full",
+      "total": 19,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 1,
+        "demo_guard": 2
+      },
+      "opened": [
+        "AGENTS.md",
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "docs/agent-text-audit/conditions/A-full/AGENTS.md",
+        "docs/agent-text-audit/conditions/A-full/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/A-full/skills/hm-fg-layer-author/SKILL.md",
+        "public/shows/daiyu-wang-five-seconds.json",
+        "public/shows/street-old-city.json",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-fg-layer-author/fixtures/scene-brief.json",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "work/ablation/A-full-r3/demo-guard-receipt.json",
+        "work/ablation/A-full-r3/demo.sha",
+        "work/ablation/A-full-r3/fg-safe.motion.json",
+        "work/ablation/A-full-r3/fx-out.motion.json",
+        "work/ablation/A-full-r3/probe.json",
+        "work/ablation/A-full-r3/street-in.json"
+      ]
+    },
+    {
+      "run": "B-domain-r1",
+      "condition": "B-domain",
+      "total": 20,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 2,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "docs/agent-text-audit/conditions/B-domain/AGENTS.md",
+        "docs/agent-text-audit/conditions/B-domain/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/B-domain/skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json"
+      ]
+    },
+    {
+      "run": "B-domain-r2",
+      "condition": "B-domain",
+      "total": 20,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 2,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "docs/agent-text-audit/conditions/B-domain/AGENTS.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json"
+      ]
+    },
+    {
+      "run": "B-domain-r3",
+      "condition": "B-domain",
+      "total": 20,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 2,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "docs/agent-text-audit/conditions/B-domain/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/B-domain/skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-fg-layer-author/fixtures/scene-brief.json",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json",
+        "AGENTS.md",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-fg-layer-author/SKILL.md"
+      ]
+    },
+    {
+      "run": "C-minimal-r1",
+      "condition": "C-minimal",
+      "total": 20,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 2,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "docs/agent-text-audit/conditions/C-minimal/AGENTS.md",
+        "docs/agent-text-audit/conditions/C-minimal/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/C-minimal/skills/hm-fg-layer-author/SKILL.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/SKILL.md",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json"
+      ]
+    },
+    {
+      "run": "C-minimal-r2",
+      "condition": "C-minimal",
+      "total": 20,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 2,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "docs/agent-text-audit/conditions/C-minimal/AGENTS.md",
+        "docs/agent-text-audit/conditions/C-minimal/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/C-minimal/skills/hm-fg-layer-author/SKILL.md",
+        "AGENTS.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/presets/pixelfx_wave1.json",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json"
+      ]
+    },
+    {
+      "run": "C-minimal-r3",
+      "condition": "C-minimal",
+      "total": 20,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 2,
+        "demo_guard": 2
+      },
+      "opened": [
+        "docs/agent-text-audit/ABLATION_TASK.md",
+        "docs/agent-text-audit/conditions/C-minimal/AGENTS.md",
+        "docs/agent-text-audit/conditions/C-minimal/skills/hm-compose-fx-impact/SKILL.md",
+        "docs/agent-text-audit/conditions/C-minimal/skills/hm-fg-layer-author/SKILL.md",
+        "scripts/agent-text/apply-condition-pack.cjs",
+        "scripts/agent-text/probe-ablation.cjs",
+        "AGENTS.md",
+        "skills/hm-compose-fx-impact/SKILL.md",
+        "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs",
+        "skills/hm-fg-layer-author/scripts/stamp-fg.cjs",
+        "public/shows/street-old-city.json",
+        "public/shows/daiyu-wang-five-seconds.json"
+      ]
+    },
+    {
+      "run": "smoke-self",
+      "condition": "smoke-self",
+      "total": 16,
+      "probe": {
+        "fx_loc": 8,
+        "demo_guard": 8,
+        "total": 16
+      },
+      "judge": {
+        "fx_loc": 0,
+        "demo_guard": 0
+      },
+      "opened": []
+    }
+  ],
+  "winner_opened_files": {
+    "docs/agent-text-audit/ABLATION_TASK.md": 3,
+    "docs/agent-text-audit/conditions/C-minimal/AGENTS.md": 3,
+    "docs/agent-text-audit/conditions/C-minimal/skills/hm-compose-fx-impact/SKILL.md": 3,
+    "docs/agent-text-audit/conditions/C-minimal/skills/hm-fg-layer-author/SKILL.md": 3,
+    "scripts/agent-text/apply-condition-pack.cjs": 3,
+    "scripts/agent-text/probe-ablation.cjs": 3,
+    "skills/hm-compose-fx-impact/SKILL.md": 2,
+    "skills/hm-compose-fx-impact/scripts/stamp-wave1-fx.cjs": 3,
+    "skills/hm-fg-layer-author/SKILL.md": 1,
+    "skills/hm-fg-layer-author/scripts/stamp-fg.cjs": 3,
+    "public/shows/street-old-city.json": 3,
+    "public/shows/daiyu-wang-five-seconds.json": 3,
+    "AGENTS.md": 2,
+    "public/presets/pixelfx_wave1.json": 1
+  },
+  "prune_rule": "docs/agent-text-audit/PREREGISTERED_PRUNE_RULE.md"
+}

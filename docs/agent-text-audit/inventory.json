@@ -1,0 +1,881 @@
+{
+  "generated_at": "2026-12-06T07:10:31.648Z",
+  "count": 143,
+  "total_bytes": 466250,
+  "by_kind": {
+    "audit_meta": 46,
+    "architecture_spec": 59,
+    "skill_reference": 5,
+    "ops_agent_doc": 5,
+    "historical_qa": 15,
+    "root_instruction": 1,
+    "skill": 12
+  },
+  "by_load_policy": {
+    "archive_do_not_load": 87,
+    "on_demand_spec": 33,
+    "on_demand": 17,
+    "on_demand_ops": 5,
+    "always": 1
+  },
+  "files": [
+    {
+      "path": "docs/agent-text-audit/inventory.json",
+      "bytes": 24780,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/companion-notes.md",
+      "bytes": 15563,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/PRODUCT-FLOW.md",
+      "bytes": 14973,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/hm-flow-orchestrator-choice-2026-11-08.md",
+      "bytes": 14382,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/html-motion-composer/references/project-format.md",
+      "bytes": 12726,
+      "kind": "skill_reference",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/html-motion-composer/SKILL.md",
+      "bytes": 11014,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/SCORECARD.json",
+      "bytes": 10486,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-spritegen-handoff/SKILL.md",
+      "bytes": 9278,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/po-hm-p1-board-2026-10-30.md",
+      "bytes": 8897,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-character-lock/SKILL.md",
+      "bytes": 8639,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/CAMERA-AUTHORING.md",
+      "bytes": 8021,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "ops/n8n/SPIKE-PLAN.md",
+      "bytes": 7948,
+      "kind": "ops_agent_doc",
+      "load_policy": "on_demand_ops"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/html-motion-fight-video/SKILL.md",
+      "bytes": 7534,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/evidence.md",
+      "bytes": 7246,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-compose-fx-impact/SKILL.md",
+      "bytes": 6928,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-character-lock/references/pack-contract.md",
+      "bytes": 6752,
+      "kind": "skill_reference",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-24-cam-grammar-sync.md",
+      "bytes": 6688,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-fg-layer-author/SKILL.md",
+      "bytes": 6666,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-02.md",
+      "bytes": 6065,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/FRONTEND-ONLY-2026-10-23.md",
+      "bytes": 6057,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/RHYTHM-PACING.md",
+      "bytes": 5968,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-cam-grammar-scene/SKILL.md",
+      "bytes": 5793,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-bg-scene-author/SKILL.md",
+      "bytes": 5700,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-rhythm-pacing/SKILL.md",
+      "bytes": 5521,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/DUAL-PATH-CONTRACT.md",
+      "bytes": 5136,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/proof/hm-pf-43/PROOF.md",
+      "bytes": 4853,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "ops/n8n/GATE-UX.md",
+      "bytes": 4804,
+      "kind": "ops_agent_doc",
+      "load_policy": "on_demand_ops"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-22-rooftop-golden-show.md",
+      "bytes": 4659,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-03.md",
+      "bytes": 4647,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-53-notify-bridge.md",
+      "bytes": 4601,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "ops/HM-PF-54-workers-live-smoke.md",
+      "bytes": 4448,
+      "kind": "ops_agent_doc",
+      "load_policy": "on_demand_ops"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-48-sfx-41-lift-checklist.md",
+      "bytes": 4436,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/proof/hm-hf-07/PROOF.md",
+      "bytes": 4405,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-01.md",
+      "bytes": 4363,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/feedback/composer-ux-user-view-2026-10-22.md",
+      "bytes": 4273,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-01-costume-lock-pack.md",
+      "bytes": 4247,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "ops/n8n/CLOUD-AGENT.md",
+      "bytes": 4179,
+      "kind": "ops_agent_doc",
+      "load_policy": "on_demand_ops"
+    },
+    {
+      "path": "kit/feedback/composer-ux-stitch-05-06-usertest-2026-10-22.md",
+      "bytes": 4171,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/seekable-preview.md",
+      "bytes": 4156,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/FORGE-BOUNDARY.md",
+      "bytes": 4155,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-03-costume-drift.md",
+      "bytes": 4116,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-51-skill-pack.md",
+      "bytes": 4094,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-09-jack-go-gate.md",
+      "bytes": 4076,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-voice-track/SKILL.md",
+      "bytes": 3937,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-07.md",
+      "bytes": 3824,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-05.md",
+      "bytes": 3778,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-hf-08/PROOF.md",
+      "bytes": 3773,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-06.md",
+      "bytes": 3669,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-04.md",
+      "bytes": 3639,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-hf-05/PROOF.md",
+      "bytes": 3633,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-storyboard-cantonese/SKILL.md",
+      "bytes": 3591,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-hf-06/PROOF.md",
+      "bytes": 3573,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-34-classroom-dense-golden-show.md",
+      "bytes": 3518,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/skills/hm-cam-shot-author/SKILL.md",
+      "bytes": 3492,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/EDITOR-REVIEW-2026-10-23.md",
+      "bytes": 3480,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-character-lock/references/drift-review.md",
+      "bytes": 3356,
+      "kind": "skill_reference",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/proof/hm-pixelfx-composer-fx/PROOF.md",
+      "bytes": 3205,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-04-pose-ref-plate-pack.md",
+      "bytes": 3139,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "kit/qa/HM-COMPOSE-03b.md",
+      "bytes": 3130,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-30/PROOF.md",
+      "bytes": 3125,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/feedback/composer-needs-hm-compose-03-usertest.md",
+      "bytes": 3082,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/feedback/composer-needs-vs-codex-ref.md",
+      "bytes": 2988,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-45/PROOF.md",
+      "bytes": 2976,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-29/PROOF.md",
+      "bytes": 2969,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-29-market-spritegen-proof.md",
+      "bytes": 2910,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/PREREGISTERED_PRUNE_RULE.md",
+      "bytes": 2781,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-05-sprite-forge-absence.md",
+      "bytes": 2777,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "kit/feedback/composer-needs-easy-edit-codex-video.md",
+      "bytes": 2753,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-25-spritegen-handoff.md",
+      "bytes": 2718,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/beat-id-bridge.md",
+      "bytes": 2666,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/CLASSIFICATION.md",
+      "bytes": 2562,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-36/PROOF.md",
+      "bytes": 2540,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-27-sg02-atlas-path.md",
+      "bytes": 2348,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/ABLATION_TASK.md",
+      "bytes": 2334,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-41/PROOF.md",
+      "bytes": 2334,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-17-cold-open.md",
+      "bytes": 2324,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/MOTION-JSON-SOT.md",
+      "bytes": 2232,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/SCORECARD.md",
+      "bytes": 2222,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/HTML-MOTION-SKILL-2026-10-23.md",
+      "bytes": 2163,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "ops/n8n/SKILL-INVOKE.md",
+      "bytes": 2008,
+      "kind": "ops_agent_doc",
+      "load_policy": "on_demand_ops"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-46-export-honesty.md",
+      "bytes": 1889,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/CODING-CURSOR-AGENT-2026-10-23.md",
+      "bytes": 1883,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-38/PROOF.md",
+      "bytes": 1803,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-SFX-SAME-CLOCK.md",
+      "bytes": 1733,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-CONTACT-SHEET-EXPORT.md",
+      "bytes": 1501,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-10-void-array-golden.md",
+      "bytes": 1461,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-47-voice-track-skill-shell.md",
+      "bytes": 1405,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/product-flow/HM-BAKE-POP-SCAN.md",
+      "bytes": 1370,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "kit/feedback/composer-ux-hm-compose-07-usertest-2026-10-23.md",
+      "bytes": 1339,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "kit/feedback/composer-needs-hm-compose-03b-strip.md",
+      "bytes": 1336,
+      "kind": "historical_qa",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/product-flow/HM-PF-06-cantonese-board.md",
+      "bytes": 1282,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/html-motion-composer/SKILL.md",
+      "bytes": 1256,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-43/STATUS.md",
+      "bytes": 1226,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-compose-fx-impact/SKILL.md",
+      "bytes": 1130,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-spritegen-handoff/SKILL.md",
+      "bytes": 1064,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-cam-10r/README.md",
+      "bytes": 1034,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-cam-grammar-scene/SKILL.md",
+      "bytes": 923,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-29/STATUS.md",
+      "bytes": 881,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-character-lock/SKILL.md",
+      "bytes": 843,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-fg-layer-author/SKILL.md",
+      "bytes": 841,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-cam-shot-author/SKILL.md",
+      "bytes": 832,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 784,
+      "kind": "root_instruction",
+      "load_policy": "always"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/AGENTS.md",
+      "bytes": 784,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/AGENTS.md",
+      "bytes": 728,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-voice-track/SKILL.md",
+      "bytes": 721,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-rhythm-pacing/SKILL.md",
+      "bytes": 718,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/html-motion-fight-video/SKILL.md",
+      "bytes": 692,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/A-full/AGENTS.md",
+      "bytes": 687,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-spritegen-handoff/SKILL.md",
+      "bytes": 640,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-spritegen-handoff/SKILL.md",
+      "bytes": 640,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-compose-fx-impact/SKILL.md",
+      "bytes": 632,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-compose-fx-impact/SKILL.md",
+      "bytes": 632,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-bg-scene-author/SKILL.md",
+      "bytes": 625,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-36/STATUS.md",
+      "bytes": 597,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/B-domain/skills/hm-storyboard-cantonese/SKILL.md",
+      "bytes": 582,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-45/STATUS.md",
+      "bytes": 521,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/html-motion-composer/SKILL.md",
+      "bytes": 514,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/html-motion-composer/SKILL.md",
+      "bytes": 514,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/proof/hm-pf-41/STATUS.md",
+      "bytes": 479,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/html-motion-fight-video/SKILL.md",
+      "bytes": 464,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/html-motion-fight-video/SKILL.md",
+      "bytes": 464,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-character-lock/SKILL.md",
+      "bytes": 451,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-character-lock/SKILL.md",
+      "bytes": 451,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-voice-track/SKILL.md",
+      "bytes": 442,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-voice-track/SKILL.md",
+      "bytes": 442,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-fg-layer-author/SKILL.md",
+      "bytes": 440,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-fg-layer-author/SKILL.md",
+      "bytes": 440,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-rhythm-pacing/SKILL.md",
+      "bytes": 429,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-rhythm-pacing/SKILL.md",
+      "bytes": 429,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "skills/hm-cam-grammar-scene/README.md",
+      "bytes": 395,
+      "kind": "skill_reference",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/proof/hm-pf-38/STATUS.md",
+      "bytes": 379,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "docs/proof/hm-pf-30/STATUS.md",
+      "bytes": 377,
+      "kind": "architecture_spec",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "DESIGN.md",
+      "bytes": 363,
+      "kind": "architecture_spec",
+      "load_policy": "on_demand_spec"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-cam-grammar-scene/SKILL.md",
+      "bytes": 363,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-cam-grammar-scene/SKILL.md",
+      "bytes": 363,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-storyboard-cantonese/SKILL.md",
+      "bytes": 289,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-storyboard-cantonese/SKILL.md",
+      "bytes": 289,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-bg-scene-author/SKILL.md",
+      "bytes": 279,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-bg-scene-author/SKILL.md",
+      "bytes": 279,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/conditions/C-minimal/skills/hm-cam-shot-author/SKILL.md",
+      "bytes": 277,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    },
+    {
+      "path": "skills/hm-cam-shot-author/SKILL.md",
+      "bytes": 277,
+      "kind": "skill",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "skills/hm-storyboard-cantonese/fixtures/source-headers.md",
+      "bytes": 232,
+      "kind": "skill_reference",
+      "load_policy": "on_demand"
+    },
+    {
+      "path": "docs/agent-text-audit/last-applied-condition.json",
+      "bytes": 121,
+      "kind": "audit_meta",
+      "load_policy": "archive_do_not_load"
+    }
+  ]
+}

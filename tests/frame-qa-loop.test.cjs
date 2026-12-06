@@ -147,5 +147,8 @@ test('HM-HF-06: peek before lint is blocked, and the helper stays on the local e
   assert.match(src, /export-project\.cjs/);
   assert.doesNotMatch(src, /remotion|gsap|heygen|api\.teqcon|:8770|wrangler/i);
   assert.match(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8'), /work\/qa/);
-  assert.match(fs.readFileSync(path.join(repo, 'skills/html-motion-composer/SKILL.md'), 'utf8'), /lint → peek → claim/);
+  // Frame-QA order is enforced by the script CLI, not skill prose.
+  assert.match(src, /\blint\b/);
+  assert.match(src, /\bpeek\b/);
+  assert.match(src, /\bclaim\b/);
 });

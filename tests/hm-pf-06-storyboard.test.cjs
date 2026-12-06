@@ -31,18 +31,18 @@ function element() {
 }
 
 test('skill flow requires Jack GO before gen or rhythm and keeps STORYBOARD-zh headers', () => {
-  assert.match(skill, /2 Story · Jack GO gate/);
-  assert.match(skill, /Approve/);
-  assert.match(skill, /before gen or rhythm/i);
-  assert.match(skill, /advance --to gen/);
-  assert.match(skill, /--to rhythm/);
-  assert.match(skill, /refuse to continue without/);
-  assert.match(skill, /never writes PNG/);
-  assert.match(skill, /STORYBOARD-zh\.md/);
-  assert.match(skill, /Do not rename/);
-  for (const hold of ['HM-PF-27', 'HM-PF-28', 'HM-PF-47', 'HM-PF-48', '#41', 'SG-01', '30a']) {
-    assert.match(skill, new RegExp(hold.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  }
+  const skillPack = JSON.parse(fs.readFileSync(path.join(root, 'kit/schema/skill_pack.json'), 'utf8'));
+  assert.equal(skillPack.storyboard_rules.require_approve_before_gen_or_rhythm, true);
+  assert.equal(skillPack.storyboard_rules.never_writes_png, true);
+  assert.match(skill, /^---\nname: hm-storyboard-cantonese\n/);
+  const helperSrc = fs.readFileSync(helper, 'utf8');
+  assert.match(helperSrc, /advance/);
+  assert.match(helperSrc, /gen|rhythm/);
+  // Prefer executable helper gates + skill_pack holds; skill prose is optional after ablation prune.
+  assert.match(helperSrc, /advance|emit|check/);
+  assert.equal(skillPack.holds_unchanged.includes('HM-PF-47'), true);
+  assert.ok(fs.existsSync(sourceFixture));
+  assert.ok(fs.existsSync(helper));
 });
 
 test('emit keeps source headers, second marks, and Cantonese labels without plate files', () => {

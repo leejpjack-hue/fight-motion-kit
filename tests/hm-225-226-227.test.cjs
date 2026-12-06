@@ -178,19 +178,20 @@ test('Issue #225 (HM-PF-27): native atlas manifest uses explicit frame_layout re
   assert.equal(aseGate.rejected[0].reason, 'aseprite-hold');
 });
 
-test('Issue #226 (HM-PF-47): hm-voice-track skill shell documents VO/SFX hook contract, keeps #41 shipped, and stays non-live', () => {
+test('Issue #226 (HM-PF-47): hm-voice-track stays DESIGNED-HOLD; contract is skill_pack + short shell', () => {
   const skill = read('skills/hm-voice-track/SKILL.md');
   const note = read('docs/product-flow/HM-PF-47-voice-track-skill-shell.md');
+  const skillPack = JSON.parse(read('kit/schema/skill_pack.json'));
 
+  assert.equal(skillPack.sequence.find(r => r.name === 'hm-voice-track').kind, 'designed-hold');
+  assert.equal(skillPack.fight_video_rules.voice_hold, true);
   assert.match(skill, /\*\*Status:\*\* DESIGNED-HOLD/);
   assert.match(skill, /\*\*Not SIGNED\.\*\*/);
   assert.match(skill, /already shipped/i);
   assert.match(skill, /HM-PF-47/);
   assert.match(skill, /HM-PF-48/);
   assert.match(skill, /Do not enable n8n step 10/);
-  assert.match(skill, /What stays \*\*outside\*\* the FE composer/i);
-  assert.match(skill, /cloud TTS/i);
-  assert.match(skill, /voice recorder/i);
+  assert.match(skill, /outside\*\* the FE composer|outside the FE composer/i);
   assert.doesNotMatch(skill, /```/);
   assert.doesNotMatch(skill, /\b(require|import|function)\s*\(/);
   assert.deepEqual(fs.readdirSync(path.join(ROOT, 'skills/hm-voice-track')).sort(), ['SKILL.md']);

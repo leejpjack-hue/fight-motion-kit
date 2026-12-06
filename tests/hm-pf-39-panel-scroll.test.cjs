@@ -46,8 +46,10 @@ test('HM-PF-39: break and camera jumps reuse the HM-FG-PANEL-SCROLL panel', () =
   assert.doesNotMatch(controls, /scrollIntoView/);
   assert.doesNotMatch(controls, /voice|sfx|#41|stitch/i);
 
-  assert.match(skill, /HM-FG-PANEL-SCROLL-2026-10-30/);
-  assert.match(skill, /#fgJumpBreak/);
-  assert.match(skill, /#fgJumpCam/);
-  assert.match(skill, /outside the\nsticky header/);
+  // Panel-scroll contract is enforced in UI controls + skill_pack, not skill prose.
+  const skillPack = JSON.parse(fs.readFileSync('kit/schema/skill_pack.json', 'utf8'));
+  assert.equal(skillPack.fg_panel_scroll.marker, 'HM-FG-PANEL-SCROLL-2026-10-30');
+  assert.equal(skillPack.fg_panel_scroll.jump_break, '#fgJumpBreak');
+  assert.equal(skillPack.fg_panel_scroll.jump_cam, '#fgJumpCam');
+  assert.match(skill, /^---\nname: hm-fg-layer-author\n/);
 });
