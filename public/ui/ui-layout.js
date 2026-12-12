@@ -315,6 +315,27 @@
     }
   }
 
+  function switchView(view) {
+    const map = {
+      deck: 'shellFocusDeck',
+      media: 'shellFocusMedia',
+      preview: 'shellFocusPreview',
+      timeline: 'shellFocusTimeline',
+      clip: 'shellFocusClip',
+      qa: 'shellFocusQa'
+    };
+    const radio = $(map[view] || view);
+    if (!radio) return false;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  function formatSec(val) {
+    const n = Number(val);
+    return (Number.isFinite(n) && n >= 0 ? n : 0).toFixed(2) + 's';
+  }
+
   function mountMobileStageScrub() {
     const stageWell = document.querySelector('main.stage-well');
     const scrub = $('scrub');
@@ -322,7 +343,14 @@
     if (!stageWell || !scrub || !transport) return;
 
     const row = document.createElement('div');
-    row.className = 'mobile-stage-scrub-row';
+    row.id = 'studioStageScrubRow';
+    row.className = 'mobile-stage-scrub-row studio-stage-scrub-row';
+
+    const startOut = document.createElement('output');
+    startOut.id = 'studioScrubStart';
+    startOut.className = 'studio-scrub-bound';
+    startOut.textContent = '0.00s';
+
     const mobileScrub = document.createElement('input');
     mobileScrub.type = 'range';
     mobileScrub.id = 'mobileStageScrub';
@@ -331,15 +359,26 @@
     mobileScrub.max = scrub.max || '5';
     mobileScrub.step = scrub.step || '0.0001';
     mobileScrub.value = scrub.value || '0';
-    mobileScrub.setAttribute('aria-label', 'Quick scrub preview');
-    row.appendChild(mobileScrub);
-    transport.insertAdjacentElement('afterend', row);
+    mobileScrub.setAttribute('aria-label', 'Scrub timeline from 0.00s to show end');
+
+    const endOut = document.createElement('output');
+    endOut.id = 'studioScrubEnd';
+    endOut.className = 'studio-scrub-bound';
+    endOut.textContent = formatSec(S.duration || scrub.max || 5);
+
+    row.append(startOut, mobileScrub, endOut);
+    transport.insertAdjacentElement('beforebegin', row);
 
     const syncFromMain = () => {
-      mobileScrub.min = scrub.min || '0';
-      mobileScrub.max = String(S.duration || scrub.max || 5);
+      const hasClips = Boolean(S.show && S.show.atoms && S.show.atoms.length);
+      const dur = Number(S.duration);
+      const maxVal = hasClips && Number.isFinite(dur) && dur > 0 ? dur : (hasClips ? (Number(scrub.max) || 0) : 0);
+      mobileScrub.min = '0';
+      mobileScrub.max = String(maxVal || 1);
+      mobileScrub.disabled = !hasClips;
+      endOut.textContent = formatSec(maxVal);
       if (document.activeElement !== mobileScrub) {
-        mobileScrub.value = String(S.time ?? scrub.value ?? 0);
+        mobileScrub.value = String(hasClips ? (S.time ?? scrub.value ?? 0) : 0);
       }
     };
 
@@ -353,6 +392,190 @@
     if (tc && typeof MutationObserver !== 'undefined') {
       new MutationObserver(syncFromMain).observe(tc, { childList: true, subtree: true, characterData: true });
     }
+    syncFromMain();
+  }
+
+  function mountStudioPreviewDeck() {
+    const stageWell = document.querySelector('main.stage-well');
+    if (!stageWell || $('studioPreviewDeck')) return;
+
+    const deck = document.createElement('div');
+    deck.id = 'studioPreviewDeck';
+    deck.className = 'studio-preview-deck';
+
+    // 1. Beats card
+    const beatsCard = document.createElement('section');
+    beatsCard.id = 'studioPreviewBeats';
+    beatsCard.className = 'studio-deck-card studio-beats-card';
+    beatsCard.setAttribute('aria-label', 'Preview beats');
+    beatsCard.innerHTML = [
+      '<div class="studio-card-head">',
+      '  <div><span class="eyebrow">BEATS</span><span id="studioBeatsMeta" class="small-muted"></span></div>',
+      '  <button type="button" id="studioJumpToTimeline" class="ui-drawer-toggle">Open Timeline →</button>',
+      '</div>',
+      '<div id="studioPreviewBeatList" class="studio-beat-list" role="list"></div>'
+    ].join('');
+
+    // 2. Selected clip card
+    const clipCard = document.createElement('section');
+    clipCard.id = 'studioPreviewSelectedClip';
+    clipCard.className = 'studio-deck-card studio-selected-clip-card';
+    clipCard.setAttribute('aria-label', 'Selected clip summary');
+    clipCard.innerHTML = [
+      '<div class="studio-card-head">',
+      '  <div><span class="eyebrow">SELECTED CLIP</span><span id="studioClipIndexMeta" class="small-muted"></span></div>',
+      '  <button type="button" id="studioJumpToClip" class="ui-drawer-toggle">Edit in Clip →</button>',
+      '</div>',
+      '<div id="studioSelectedClipBody" class="studio-selected-clip-body">',
+      '  <img id="studioSelectedClipThumb" class="studio-selected-thumb" alt="">',
+      '  <div class="studio-selected-info">',
+      '    <strong id="studioSelectedClipName">—</strong>',
+      '    <p id="studioSelectedClipStats" class="field-hint"></p>',
+      '    <div class="studio-selected-actions">',
+      '      <button type="button" id="studioQuickTrimMinus" title="Shorten clip by 0.1s">−0.1s</button>',
+      '      <button type="button" id="studioQuickTrimPlus" title="Lengthen clip by 0.1s">+0.1s</button>',
+      '      <button type="button" id="studioQuickReplacePlate">⇄ Replace plate</button>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+      '<p id="studioSelectedClipEmpty" class="field-hint" hidden>No clips yet. Open an AI Motion HTML or load the 5s starter fight to inspect a beat.</p>'
+    ].join('');
+
+    // 3. Compare card (hosts real .ab-controls and #abCompareBar)
+    const compareCard = document.createElement('section');
+    compareCard.id = 'studioPreviewCompare';
+    compareCard.className = 'studio-deck-card studio-compare-card';
+    compareCard.setAttribute('aria-label', 'Compare A/B reference');
+    compareCard.innerHTML = [
+      '<div class="studio-card-head">',
+      '  <div><span class="eyebrow">COMPARE</span><span class="small-muted">A/B scrub · diff overlay</span></div>',
+      '</div>',
+      '<div id="studioCompareSlot" class="studio-compare-slot"></div>'
+    ].join('');
+
+    const abControls = stageWell.querySelector('.preview-heading .ab-controls');
+    const abCompareBar = $('abCompareBar');
+    const compareSlot = compareCard.querySelector('#studioCompareSlot');
+    if (abControls && compareSlot) compareSlot.appendChild(abControls);
+    if (abCompareBar && compareSlot) compareSlot.appendChild(abCompareBar);
+
+    const firstPath = $('firstPath');
+    if (firstPath) beatsCard.appendChild(firstPath);
+
+    const lowerGrid = document.createElement('div');
+    lowerGrid.className = 'studio-deck-split';
+    lowerGrid.append(clipCard, compareCard);
+
+    deck.append(beatsCard, lowerGrid);
+    stageWell.appendChild(deck);
+
+    $('studioJumpToTimeline')?.addEventListener('click', () => switchView('timeline'));
+    $('studioJumpToClip')?.addEventListener('click', () => switchView('clip'));
+    $('studioQuickTrimMinus')?.addEventListener('click', () => $('shorter')?.click());
+    $('studioQuickTrimPlus')?.addEventListener('click', () => $('longer')?.click());
+    $('studioQuickReplacePlate')?.addEventListener('click', () => $('replaceImage')?.click());
+
+    const syncPreviewDeck = () => {
+      const show = S.show;
+      const atoms = (show && Array.isArray(show.atoms)) ? show.atoms : [];
+      const sel = Number.isInteger(S.selectedIndex) ? S.selectedIndex : 0;
+      const dur = Number(S.duration) || 0;
+      const beatsMeta = $('studioBeatsMeta');
+      if (beatsMeta) beatsMeta.textContent = atoms.length ? `${atoms.length} clips · ${dur.toFixed(2)}s` : '0 clips';
+
+      const list = $('studioPreviewBeatList');
+      if (list) {
+        list.replaceChildren();
+        if (!atoms.length) {
+          const empty = document.createElement('p');
+          empty.className = 'field-hint';
+          empty.textContent = 'No beats on the timeline yet.';
+          list.appendChild(empty);
+        } else {
+          const realClips = $('timelineClips')?.querySelectorAll('.timeline-clip') || [];
+          atoms.forEach((a, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'studio-beat-chip' + (i === sel ? ' active' : '');
+            btn.setAttribute('aria-pressed', String(i === sel));
+            const realBtn = realClips[i];
+            const thumbSrc = realBtn?.querySelector('img')?.getAttribute('src') || '';
+            const isMissing = realBtn?.dataset?.missingAsset === 'true';
+            if (isMissing) btn.dataset.missingAsset = 'true';
+            btn.innerHTML = [
+              thumbSrc ? `<img src="${thumbSrc}" alt="">` : '',
+              `<span class="studio-beat-num">${String(i + 1).padStart(2, '0')}</span>`,
+              `<span class="studio-beat-name"></span>`,
+              `<span class="studio-beat-dur">${(Number(a.duration_s) || 0).toFixed(2)}s</span>`
+            ].join('');
+            btn.querySelector('.studio-beat-name').textContent = a.label || a.id || ('Beat ' + (i + 1));
+            btn.addEventListener('click', () => {
+              const target = $('timelineClips')?.querySelector(`.timeline-clip[data-index="${i}"]`);
+              target?.click();
+            });
+            list.appendChild(btn);
+          });
+        }
+      }
+
+      const clipBody = $('studioSelectedClipBody');
+      const clipEmpty = $('studioSelectedClipEmpty');
+      const cur = atoms[sel];
+      if (clipBody && clipEmpty) {
+        clipBody.hidden = !cur;
+        clipEmpty.hidden = Boolean(cur);
+      }
+      if ($('studioClipIndexMeta')) {
+        $('studioClipIndexMeta').textContent = cur ? `${String(sel + 1).padStart(2, '0')} / ${String(atoms.length).padStart(2, '0')}` : 'none';
+      }
+      if (cur) {
+        const thumb = $('studioSelectedClipThumb');
+        const realThumb = $('clipThumbnail');
+        if (thumb && realThumb) {
+          thumb.src = realThumb.src || '';
+          thumb.hidden = !realThumb.src;
+        }
+        if ($('studioSelectedClipName')) $('studioSelectedClipName').textContent = cur.label || cur.id || 'Selected clip';
+        const cam = cur.camera?.preset || 'static_hold';
+        const fxCount = Array.isArray(cur.fx_hooks) ? cur.fx_hooks.length : 0;
+        const caption = cur.caption ? ` · “${cur.caption}”` : '';
+        if ($('studioSelectedClipStats')) {
+          $('studioSelectedClipStats').textContent = `${(Number(cur.duration_s) || 0).toFixed(2)}s · Cam: ${cam} · FX: ${fxCount}${caption}`;
+        }
+      }
+      if ($('studioQuickTrimMinus')) $('studioQuickTrimMinus').disabled = !cur;
+      if ($('studioQuickTrimPlus')) $('studioQuickTrimPlus').disabled = !cur;
+      if ($('studioQuickReplacePlate')) $('studioQuickReplacePlate').disabled = !cur;
+    };
+
+    window.addEventListener('hm:projectchange', syncPreviewDeck);
+    const clipsHost = $('timelineClips');
+    if (clipsHost && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncPreviewDeck).observe(clipsHost, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-missing-asset'] });
+    }
+    syncPreviewDeck();
+  }
+
+  function mountQaShortcutsCard() {
+    const timelinePanel = document.querySelector('.timeline-panel');
+    const helpDl = document.querySelector('#helpDialog .shortcuts');
+    if (!timelinePanel || !helpDl || $('studioQaShortcuts')) return;
+
+    const card = document.createElement('section');
+    card.id = 'studioQaShortcuts';
+    card.className = 'studio-qa-shortcuts';
+    card.setAttribute('aria-label', 'Keyboard shortcuts reference');
+    card.innerHTML = [
+      '<div class="studio-card-head">',
+      '  <div><span class="eyebrow">KEYBOARD SHORTCUTS</span><span class="small-muted">press ? anytime</span></div>',
+      '  <button type="button" id="studioOpenShortcutsDialog" class="ui-drawer-toggle">Open dialog</button>',
+      '</div>'
+    ].join('');
+    const dlClone = helpDl.cloneNode(true);
+    dlClone.className = 'shortcuts studio-shortcuts-grid';
+    card.appendChild(dlClone);
+    timelinePanel.appendChild(card);
+    $('studioOpenShortcutsDialog')?.addEventListener('click', () => $('helpOpen')?.click());
   }
 
   function syncLintAutoDisclosure() {
@@ -373,24 +596,28 @@
       if (isMobile()) userToggledAbOnMobile = true;
     });
 
-    // On mobile, Replace Plate switches straight to Media tab so picker is visible immediately
+    // Replace Plate switches straight to Media view so plate picker is immediately visible on desktop & mobile
     $('replaceImage')?.addEventListener('click', () => {
-      if (!isMobile()) return;
       const inspector = document.querySelector('.inspector');
-      if (inspector?.dataset.replacing === 'true' && $('shellFocusMedia')) {
-        $('shellFocusMedia').checked = true;
+      if (inspector?.dataset.replacing === 'true') {
+        switchView('media');
       }
     });
 
-    // On mobile, opening Timeline JSON / Story / Frame Peek Strip switches to QA tab
-    const switchToQaOnMobile = () => {
-      if (isMobile() && $('shellFocusQa')) {
-        $('shellFocusQa').checked = true;
-      }
+    // Opening Timeline JSON / Story / Frame Peek Strip switches to QA view so the panel is visible on desktop & mobile
+    const switchToQa = () => {
+      switchView('qa');
     };
-    $('timelineJsonOpen')?.addEventListener('click', switchToQaOnMobile);
-    $('pf09OpenStory')?.addEventListener('click', switchToQaOnMobile);
-    $('bakeQaShowStrip')?.addEventListener('click', switchToQaOnMobile);
+    $('timelineJsonOpen')?.addEventListener('click', switchToQa);
+    $('pf09OpenStory')?.addEventListener('click', switchToQa);
+    $('bakeQaShowStrip')?.addEventListener('click', switchToQa);
+
+    // Blank project switches to Preview so the dashed empty stage is immediately visible
+    $('newProject')?.addEventListener('click', () => {
+      setTimeout(() => {
+        if (!(S.show && S.show.atoms && S.show.atoms.length)) switchView('preview');
+      }, 0);
+    });
 
     // Opening Export resets scrollTop so primary export actions stay in view
     $('exportOpen')?.addEventListener('click', () => {
@@ -432,7 +659,7 @@
           ? $('shellFocusClip')
           : active?.closest?.('.library')
             ? $('shellFocusMedia')
-            : $('shellFocusTimeline');
+            : $('shellFocusPreview');
         if (target) {
           target.checked = true;
           autoMobileFocus = true;
@@ -443,14 +670,11 @@
         autoCollapsedAb = true;
       }
     } else {
-      if (autoMobileFocus && $('shellFocusDeck')) {
-        $('shellFocusDeck').checked = true;
+      if (autoMobileFocus && $('shellFocusPreview')) {
+        $('shellFocusPreview').checked = true;
         autoMobileFocus = false;
       }
-      if (autoCollapsedAb && !S.abEnabled) {
-        S.toggleAb?.();
-        autoCollapsedAb = false;
-      }
+      autoCollapsedAb = false;
     }
     syncAllDrawersForViewport();
   }
@@ -458,6 +682,8 @@
   mountDrawers();
   mountFilterBars();
   mountMobileStageScrub();
+  mountStudioPreviewDeck();
+  mountQaShortcutsCard();
   syncLintAutoDisclosure();
   wireCrossPanelShortcuts();
   syncViewportMode();
@@ -475,6 +701,7 @@
 
   window.HMUiLayout = {
     isMobile,
+    switchView,
     syncViewportMode,
     setDrawer(id, open) {
       const entry = drawers.get(id);
