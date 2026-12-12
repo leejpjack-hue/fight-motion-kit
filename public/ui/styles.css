@@ -749,3 +749,192 @@ button{font-size:var(--fs-sm);border-radius:var(--radius-md)}
 /* === #292: Missing/broken plate timeline badge (zero stand-in art) === */
 .timeline-clip[data-missing-asset="true"]{border-color:var(--warn);border-style:dashed}
 .clip-missing-badge{position:absolute;top:3px;right:3px;z-index:2;padding:1px 5px;border-radius:3px;background:#2f1c0fee;border:1px solid var(--warn);color:var(--warn-ink);font:700 8px/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:.3px;pointer-events:none}
+
+/* === HM-STUDIO-01 (#302): Studio Redesign (Desktop + Phone, Preview-First) === */
+:root{--studio-max-w:1120px;--shell-rail-w:72px}
+
+/* 5-item studio rail (Media, Preview, Timeline, Clip, QA) — Deck radio kept for compatibility */
+.shell-rail-item:has(#shellFocusDeck){display:none}
+.shell-rail{padding:12px 7px;gap:6px}
+.shell-rail-item label{min-height:48px;border-radius:10px;font-size:10.5px;font-weight:650;gap:3px}
+.shell-rail-item label::before{font-size:15px}
+
+/* Primary Preview Export Video button & studio stage scrubber */
+.studio-export-btn{background:var(--shell-accent-dim);border:1px solid var(--shell-shot-line);color:var(--accent);font-size:var(--fs-sm);font-weight:650;padding:7px 14px;border-radius:8px;white-space:nowrap}
+.studio-export-btn:hover{background:color-mix(in srgb,var(--accent) 22%,var(--shell-panel));border-color:var(--accent)}
+.studio-stage-scrub-row{display:flex;align-items:center;gap:10px;width:100%;padding:2px 0 4px}
+.studio-stage-scrub-row .mobile-stage-scrub{flex:1;min-width:0;height:18px;margin:0}
+.studio-scrub-bound{font:600 11px/1 ui-monospace,SFMono-Regular,monospace;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Dashed empty composer stage */
+#emptyStage{border:1.5px dashed var(--shell-shot-line);border-radius:8px;background:color-mix(in srgb,var(--shell-panel) 95%,var(--shell-bg))}
+.empty-stage-title{font-size:22px;font-weight:650;color:var(--text)}
+
+/* Preview below-the-fold studio deck: Beats, Selected clip, Compare */
+.studio-preview-deck{order:5;width:100%;display:flex;flex-direction:column;gap:14px;margin-top:24px;padding-top:20px;border-top:1px solid var(--shell-line)}
+.studio-deck-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.studio-deck-card{background:var(--shell-panel);border:1px solid var(--shell-line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.studio-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio-card-head>div{display:flex;align-items:center;gap:8px;min-width:0}
+.studio-beat-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px}
+.studio-beat-chip{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:8px;background:var(--shell-bg);border:1px solid var(--shell-line);text-align:left;min-width:0}
+.studio-beat-chip:hover{border-color:var(--shell-shot-line);background:var(--shell-raised)}
+.studio-beat-chip.active{border-color:var(--accent);background:var(--shell-shot-active);box-shadow:inset 0 0 0 1px var(--accent)}
+.studio-beat-chip[data-missing-asset="true"]{border-style:dashed;border-color:var(--warn)}
+.studio-beat-chip img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;border-radius:4px;display:block}
+.studio-beat-num{font:700 9px/1 ui-monospace,SFMono-Regular,monospace;color:var(--accent)}
+.studio-beat-name{font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-beat-dur{font:10px/1 ui-monospace,SFMono-Regular,monospace;color:var(--muted)}
+.studio-selected-clip-body{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center}
+.studio-selected-thumb{width:112px;aspect-ratio:16/9;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--shell-line);display:block}
+.studio-selected-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.studio-selected-info strong{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-selected-info .field-hint{margin:0}
+.studio-selected-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.studio-selected-actions button{font-size:11px;padding:5px 10px}
+.studio-compare-slot{display:flex;flex-direction:column;gap:8px;min-width:0}
+.studio-compare-slot .ab-controls{gap:6px}
+.studio-compare-slot .ab-source-label,
+.studio-compare-slot #abSnapshot,
+.studio-compare-slot #abImport{display:inline-flex!important}
+.studio-compare-slot #abSource{display:inline-block!important}
+.studio-beats-card .first-path{margin:4px 0 0;background:var(--shell-bg)}
+.first-path button.primary{background:var(--accent);border-color:var(--accent);color:var(--shell-accent-ink);font-weight:650}
+
+/* QA section order: Frame peeks -> Lint -> Timeline JSON -> History receipts -> Shortcuts */
+.timeline-panel>#historyReceiptsPanel{order:3}
+.studio-qa-shortcuts{order:4;margin-top:12px;padding:14px 16px;border:1px solid var(--shell-line);border-radius:10px;background:var(--shell-bg)}
+.studio-shortcuts-grid{margin:10px 0 0;gap:8px 18px}
+
+/* Desktop (> 900px): Single-subject focused studio views */
+@media(min-width:901px){
+  .workspace:has(#shellFocusPreview:checked),
+  .workspace:has(#shellFocusMedia:checked),
+  .workspace:has(#shellFocusQa:checked){grid-template-columns:var(--shell-rail-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+
+  /* Preview (opening view): fight frame large & centered, hero bar above fold, Beats/Selected clip/Compare below fold */
+  .workspace:has(#shellFocusPreview:checked){grid-template-areas:"rail stage" "rail foot"}
+  .workspace:has(#shellFocusPreview:checked) .library,
+  .workspace:has(#shellFocusPreview:checked) .timeline-panel,
+  .workspace:has(#shellFocusPreview:checked) .inspector{display:none}
+  .workspace:has(#shellFocusPreview:checked) main.stage-well{box-shadow:none;overflow-y:auto;overflow-x:hidden;padding:18px 28px 36px;align-items:center}
+  .workspace:has(#shellFocusPreview:checked) main.stage-well>*{width:100%;max-width:var(--studio-max-w);flex-shrink:0}
+  .workspace:has(#shellFocusPreview:checked) #abContainer{order:1;flex:0 0 auto;overflow:visible}
+  .workspace:has(#shellFocusPreview:checked) #abContainer[data-ab="false"] #paneA{max-width:min(100%,calc((100vh - 240px) * 16 / 9));margin:0 auto}
+  .workspace:has(#shellFocusPreview:checked) #abContainer[data-ab="false"] .ab-pane-head{display:none}
+  .workspace:has(#shellFocusPreview:checked) .preview-heading{order:2;margin:10px 0 2px;align-items:baseline}
+  .workspace:has(#shellFocusPreview:checked) .preview-heading h2{font-size:18px;font-weight:600;margin:2px 0 0}
+  .workspace:has(#shellFocusPreview:checked) #durationLiteracy{order:2;margin:0 0 6px}
+  .workspace:has(#shellFocusPreview:checked) #studioStageScrubRow{order:3}
+  .workspace:has(#shellFocusPreview:checked) .transport{order:4;padding:6px 0 4px}
+  .workspace:has(#shellFocusPreview:checked) #seekPreviewWarnBanner{order:4}
+  .workspace:has(#shellFocusPreview:checked) #play{width:auto;min-width:86px;padding:0 16px;gap:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+
+  /* Media view: Plates, BG/FG, Samples centered & breathable */
+  .workspace:has(#shellFocusMedia:checked){grid-template-areas:"rail plates" "rail foot"}
+  .workspace:has(#shellFocusMedia:checked) main.stage-well,
+  .workspace:has(#shellFocusMedia:checked) .timeline-panel,
+  .workspace:has(#shellFocusMedia:checked) .inspector{display:none}
+  .workspace:has(#shellFocusMedia:checked) aside.library{box-shadow:none;border-right:0;padding:18px 28px 36px;background:var(--shell-bg);align-items:center}
+  .workspace:has(#shellFocusMedia:checked) aside.library>*{width:100%;max-width:var(--studio-max-w)}
+  .workspace:has(#shellFocusMedia:checked) .media-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));max-height:460px}
+  .workspace:has(#shellFocusMedia:checked) .foreground-panel{max-height:none;overflow-y:visible}
+
+  /* Timeline view: compact live monitor on top + full-width Tracks, Edit actions, Fit, Story gate, Cantonese board */
+  .workspace:has(#shellFocusTimeline:checked){grid-template-columns:var(--shell-rail-w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"rail stage" "rail rhythm" "rail foot"}
+  .workspace:has(#shellFocusTimeline:checked) .library,
+  .workspace:has(#shellFocusTimeline:checked) .inspector{display:none}
+  .workspace:has(#shellFocusTimeline:checked) main.stage-well{padding:10px 24px 6px;background:var(--shell-bar);border-bottom:1px solid var(--shell-line);overflow:visible;align-items:center}
+  .workspace:has(#shellFocusTimeline:checked) main.stage-well>*{width:100%;max-width:var(--studio-max-w)}
+  .workspace:has(#shellFocusTimeline:checked) main.stage-well .preview-heading,
+  .workspace:has(#shellFocusTimeline:checked) main.stage-well #studioPreviewDeck,
+  .workspace:has(#shellFocusTimeline:checked) main.stage-well #durationLiteracy,
+  .workspace:has(#shellFocusTimeline:checked) main.stage-well #studioStageScrubRow{display:none}
+  .workspace:has(#shellFocusTimeline:checked) #abContainer[data-ab="false"] .ab-pane-head{display:none}
+  .workspace:has(#shellFocusTimeline:checked) #abContainer[data-ab="false"] #paneA{max-width:min(100%,calc(22vh * 16 / 9));margin:0 auto}
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel{box-shadow:none;padding:16px 28px 32px;background:var(--shell-bg);align-items:center}
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel>*{width:100%;max-width:var(--studio-max-w)}
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel[data-section-filter="all"]>#framePeekStrip,
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel[data-section-filter="all"]>#showLintPanel,
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel[data-section-filter="all"]>#timelineJsonPanel,
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel[data-section-filter="all"]>#historyReceiptsPanel,
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel>#studioQaShortcuts{display:none}
+
+  /* Clip view: compact live monitor on top + spacious centered Clip cards */
+  .workspace:has(#shellFocusClip:checked){grid-template-columns:var(--shell-rail-w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"rail stage" "rail clip" "rail foot"}
+  .workspace:has(#shellFocusClip:checked) .library,
+  .workspace:has(#shellFocusClip:checked) .timeline-panel{display:none}
+  .workspace:has(#shellFocusClip:checked) main.stage-well{padding:10px 24px 6px;background:var(--shell-bar);border-bottom:1px solid var(--shell-line);overflow:visible;align-items:center}
+  .workspace:has(#shellFocusClip:checked) main.stage-well>*{width:100%;max-width:var(--studio-max-w)}
+  .workspace:has(#shellFocusClip:checked) main.stage-well .preview-heading,
+  .workspace:has(#shellFocusClip:checked) main.stage-well #studioPreviewDeck,
+  .workspace:has(#shellFocusClip:checked) main.stage-well #durationLiteracy{display:none}
+  .workspace:has(#shellFocusClip:checked) #abContainer[data-ab="false"] .ab-pane-head{display:none}
+  .workspace:has(#shellFocusClip:checked) #abContainer[data-ab="false"] #paneA{max-width:min(100%,calc(22vh * 16 / 9));margin:0 auto}
+  .workspace:has(#shellFocusClip:checked) aside.inspector{box-shadow:none;border-left:0;padding:16px 28px 36px;background:var(--shell-bg);align-items:center}
+  .workspace:has(#shellFocusClip:checked) aside.inspector>*{width:100%;max-width:var(--studio-max-w)}
+
+  /* QA view: Frame peek strip, Show JSON lint, Timeline JSON, History receipts, Shortcuts */
+  .workspace:has(#shellFocusQa:checked){grid-template-areas:"rail rhythm" "rail foot"}
+  .workspace:has(#shellFocusQa:checked) main.stage-well,
+  .workspace:has(#shellFocusQa:checked) .library,
+  .workspace:has(#shellFocusQa:checked) .inspector{display:none}
+  .workspace:has(#shellFocusQa:checked) .timeline-panel{box-shadow:none;padding:18px 28px 36px;background:var(--shell-bg);align-items:center}
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>*{width:100%;max-width:var(--studio-max-w)}
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>.timeline-heading,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#timelineFilterBar,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>.timeline-scroll,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#scrub,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>.timeline-footer,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#pf09GatePanel,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#hmBoardSurface,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#cantoneseBoardSource,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#pf53NotifyPanel{display:none}
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#framePeekStrip{margin-top:0;padding-top:0;border-top:0}
+}
+
+/* Phone & Tablet Studio Rail Order (Media, Preview, Timeline, Clip, QA) & Preview-First Layout */
+@media(max-width:900px){
+  .shell-rail-item:has(#shellFocusMedia){order:1}
+  .shell-rail-item:has(#shellFocusPreview){order:2}
+  .shell-rail-item:has(#shellFocusTimeline){order:3}
+  .shell-rail-item:has(#shellFocusClip){order:4}
+  .shell-rail-item:has(#shellFocusQa){order:5}
+
+  .workspace:not(:has(#shellFocusPreview:checked)) #studioPreviewDeck{display:none}
+  .workspace:has(#shellFocusPreview:checked) main.stage-well{padding:10px 12px 24px}
+  .workspace:has(#shellFocusPreview:checked) #abContainer{order:1}
+  .workspace:has(#shellFocusPreview:checked) #abContainer[data-ab="false"] .ab-pane-head{display:none}
+  .workspace:has(#shellFocusPreview:checked) .preview-heading{order:2;margin:8px 0 2px}
+  .workspace:has(#shellFocusPreview:checked) #durationLiteracy{order:2;margin:0 0 6px}
+  .workspace:has(#shellFocusPreview:checked) #studioStageScrubRow{order:3}
+  .workspace:has(#shellFocusPreview:checked) .transport{order:4}
+  .workspace:has(#shellFocusPreview:checked) #studioPreviewDeck{order:5;margin-top:16px;padding-top:14px}
+  .studio-deck-split{grid-template-columns:1fr}
+  .workspace:has(#shellFocusTimeline:checked) .timeline-panel>#studioQaShortcuts{display:none}
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#pf09GatePanel,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#hmBoardSurface,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#cantoneseBoardSource,
+  .workspace:has(#shellFocusQa:checked) .timeline-panel>#pf53NotifyPanel{display:none}
+  .workspace:has(#shellFocusMedia:checked) main.stage-well,
+  .workspace:has(#shellFocusQa:checked) main.stage-well{display:none}
+}
+@media(max-width:600px){
+  .topbar{flex-wrap:wrap;height:auto;min-height:46px;padding:6px 8px;gap:5px 6px}
+  .brand{gap:4px}
+  .brand>span{display:inline;font-size:12px;white-space:nowrap}
+  .brand small{display:none}
+  .brand b{font-size:15px;padding-right:0}
+  .project-path{order:3;flex:1 1 100%;margin:0}
+  .project-actions{order:2;margin-left:auto;gap:4px}
+  #openProject,#saveProject{padding:4px 7px;font-size:10px;min-height:28px}
+  #exportOpen{padding:4px 9px;font-size:10.5px;min-height:28px}
+  .transport{flex-wrap:wrap;gap:6px}
+  .transport-left{flex-wrap:wrap;gap:4px}
+  .transport-right{margin-left:auto;gap:4px}
+  .studio-export-btn{padding:6px 10px;font-size:11px;min-height:32px}
+  .studio-selected-clip-body{grid-template-columns:84px minmax(0,1fr);gap:8px}
+  .studio-selected-thumb{width:84px}
+  .studio-beat-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-shortcuts-grid{grid-template-columns:minmax(0,1fr) auto}
+}

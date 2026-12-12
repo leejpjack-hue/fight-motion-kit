@@ -41,7 +41,7 @@
   ]};
   let project, presets, effects, fightPacks, timingPacks, cutPresets, renderer, result, selected = 0, time = 0, playing = false, looping = false, onion = true, copiedCam = null;
   const trackMute = { fg: false, bg: false };
-  let abEnabled = true, projectB = null, resultB = null, rendererB = null, sourceKindB = 'gold', sourceValueB = DEMO, importedProjectB = null;
+  let abEnabled = false, projectB = null, resultB = null, rendererB = null, sourceKindB = 'gold', sourceValueB = DEMO, importedProjectB = null;
   let history = [], historyIndex = -1, compileVersion = 0, renderedVersion = -1, compileVersionB = 0, saveVersion = 0, replacing = false, recording = false, preparing = false, playToken = 0;
   let clockStart = 0, timeStart = 0, dragIndex = -1, playbackFrame = 0, plateJumpSig = null, jumpingPlate = false, pathDrag = null;
   let loadRequest = 0, loading = false, loadRequestB = 0, loadingB = false, pickerOpen = false, rangeAnchor = 0, rangeEnd = 0;
@@ -525,7 +525,7 @@
     $('mediaCount').textContent=project.media.length+' images';$('timelineCount').textContent=`${project.show.atoms.length} clips · ${duration().toFixed(2)}s`;
     $('emptyStage').hidden=!!project.show.atoms.length;$('stageLabel').hidden=!project.show.atoms.length;
     $('undo').disabled=historyIndex<=0;$('redo').disabled=historyIndex>=history.length-1;
-    ['play','previous','next','restart','exportOpen','fitThree','fitFive','fitEight','fitTen','fightCamPack'].forEach(id=>{if($(id))$(id).disabled=!project.show.atoms.length||recording;});
+    ['play','previous','next','restart','exportOpen','studioExportVideo','fitThree','fitFive','fitEight','fitTen','fightCamPack'].forEach(id=>{if($(id))$(id).disabled=!project.show.atoms.length||recording;});
     ['abToggle','abSource','abImport'].forEach(id=>{if($(id))$(id).disabled=recording;});
     if($('abSnapshot'))$('abSnapshot').disabled=!project.show.atoms.length||recording;
     ['splitClip','duplicate','delete','trimMinus','trimPlus','applyBeatBlock'].forEach(id=>{if($(id))$(id).disabled=!atom();});
@@ -2182,7 +2182,7 @@
   });
   on('importImages',()=>$('imageInput').click());on('emptyAdd',()=>$('imageInput').click());on('emptyOpenHtml',()=>firstPathStep('import-html'));on('emptyLoadDemo',()=>firstPathStep('open'));$('imageInput').onchange=safe(e=>importImages(e.target.files));
   $('mediaSearch').oninput=renderMedia;
-  on('play',play);on('restart',()=>{pause();time=0;draw();});on('previous',()=>select(Math.max(0,(activeAt(Math.min(time,duration()-.0001))) - 1)));on('next',()=>select(Math.min(project.show.atoms.length-1,activeAt(Math.min(time,duration()-.0001))+1)));
+  on('play',play);on('studioExportVideo',()=>firstPathStep('video'));on('restart',()=>{pause();time=0;draw();});on('previous',()=>select(Math.max(0,(activeAt(Math.min(time,duration()-.0001))) - 1)));on('next',()=>select(Math.min(project.show.atoms.length-1,activeAt(Math.min(time,duration()-.0001))+1)));
   on('platePrev',()=>jumpToPlate({step:-1}));on('plateNext',()=>jumpToPlate({step:1}));
   if($('plateJumpSearch')){
     $('plateJumpSearch').addEventListener('input', safe(()=>{
@@ -2696,11 +2696,12 @@
   });
   if (location.hash === '#hmBoardSurface') storyboardBoard?.focus();
   document.addEventListener('keydown',safe(async e=>{
-    if(recording||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;
+    const isFocusRail=e.target?.tagName==='INPUT'&&e.target.classList?.contains('shell-focus-input');
+    if(recording||(!isFocusRail&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))||document.querySelector('dialog[open]'))return;
     const mod=e.metaKey||e.ctrlKey;
     if(e.code==='Space'){e.preventDefault();await play();}else if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();restore(e.shiftKey?1:-1);}else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();$('saveProject').click();}else if(mod&&e.key.toLowerCase()==='d'){e.preventDefault();duplicate();}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove();}else if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();jumpToPlate({step:-1});}else if(e.altKey&&e.key==='ArrowRight'){e.preventDefault();jumpToPlate({step:1});}else if(e.key==='ArrowLeft'){e.preventDefault();$('previous').click();}else if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}else if(e.key==='Home'){e.preventDefault();$('restart').click();}
     else if(window.HMUxHelpers&&typeof HMUxHelpers.resolveNleShortcut==='function'){
-      const act=HMUxHelpers.resolveNleShortcut({key:e.key,code:e.code,ctrlKey:e.ctrlKey,metaKey:e.metaKey,altKey:e.altKey,shiftKey:e.shiftKey,targetTagName:e.target.tagName,isContentEditable:e.target.isContentEditable,modalOpen:Boolean(document.querySelector('dialog[open]')),recording});
+      const act=HMUxHelpers.resolveNleShortcut({key:e.key,code:e.code,ctrlKey:e.ctrlKey,metaKey:e.metaKey,altKey:e.altKey,shiftKey:e.shiftKey,targetTagName:isFocusRail?'DIV':e.target.tagName,isContentEditable:e.target.isContentEditable,modalOpen:Boolean(document.querySelector('dialog[open]')),recording});
       if(!act)return;
       e.preventDefault();
       if(act==='split'&&$('splitClip')&&!$('splitClip').disabled)splitSelectedClip();
