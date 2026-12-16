@@ -343,12 +343,16 @@
     var a = currentAtom();
     if (!a) throw new Error('Select a clip before choosing a caption style.');
     var fillSample = !opts || opts.fillSample !== false;
+    var liveCaptionInput = typeof document !== 'undefined' ? document.getElementById('caption') : null;
+    var typedCaption = liveCaptionInput && typeof liveCaptionInput.value === 'string' ? liveCaptionInput.value.trim() : '';
     origEditProject.call(S, function (p) {
       var clip = p.show.atoms[S.selectedIndex];
       if (!clip) return;
       if (clean) {
         clip.caption_style = clean;
-        if (fillSample && !clip.caption) {
+        if (typedCaption && !clip.caption) {
+          clip.caption = typedCaption;
+        } else if (fillSample && !clip.caption) {
           clip.caption = captionSampleFor(clean) || clip.caption || '';
         }
       } else {
