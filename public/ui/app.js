@@ -942,7 +942,7 @@
       }
       if(m.strip)card.dataset.playableStrip='true';
       const badge=m.strip?`<span class="media-strip-badge">STRIP · ${m.strip.geometry?.frames||1}f · ${esc(m.strip.policy?.kind||'repeat')}</span>`:'';
-      card.innerHTML=`<button class="media-image" title="Use ${esc(m.name)} in selected clip" aria-label="Use ${esc(m.name)} in selected clip"><img alt="${esc(m.name)}"${m.strip?` data-strip-thumb="${esc(m.id)}"`:''}>${badge}</button><div class="media-meta"><span>${esc(m.name)}</span><button class="media-add" title="Add ${esc(m.name)} to timeline" aria-label="Add ${esc(m.name)} to timeline">＋</button></div>`;
+      card.innerHTML=`<button type="button" class="media-image" title="Use ${esc(m.name)} in selected clip" aria-label="Use ${esc(m.name)} in selected clip"><img alt="${esc(m.name)}"${m.strip?` data-strip-thumb="${esc(m.id)}"`:''}>${badge}</button><div class="media-meta"><span>${esc(m.name)}</span><button type="button" class="media-add" title="Add ${esc(m.name)} to timeline" aria-label="Add ${esc(m.name)} to timeline">+</button></div>`;
       card.querySelector('img').src=m.strip?stripThumbUrl(m):assetSrc(m.src);
       card.querySelector('.media-image').onclick=safe(()=>{if(!atom())return addMedia(m);edit(()=>{atom().hero={layout_source:m.layoutSource,plates:[m.plateId]};atom().plates_needed=1;if(m.strip)atom().strip_offset_s=0;else delete atom().strip_offset_s;});replacing=false;document.querySelector('.inspector').dataset.replacing='false';status('Replaced selected plate with '+m.name);});
       card.querySelector('.media-add').onclick=safe(()=>addMedia(m));$('mediaGrid').append(card);

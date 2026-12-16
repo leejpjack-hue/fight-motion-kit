@@ -130,7 +130,7 @@
       panel.setAttribute('aria-label', 'Layered FX stack');
       panel.innerHTML =
         '<div class="dual-cam-head sub-header"><span class="small-muted">FX LAYER STACK</span><span id="fxStackCount" class="small-muted">0 layers</span></div>' +
-        '<div class="fx-stack-add-row"><select id="fxStackAddSelect" aria-label="Choose FX layer to add"></select><button type="button" id="fxStackAddBtn" class="text-button">＋ Add layer</button></div>' +
+        '<div class="fx-stack-add-row"><select id="fxStackAddSelect" aria-label="Choose FX layer to add"></select><button type="button" id="fxStackAddBtn" class="text-button">+ Add layer</button></div>' +
         '<ul id="fxStackList" class="fx-stack-list" aria-label="Active FX layers"></ul>';
       const readout = document.getElementById('fxHookReadout');
       if (readout && readout.parentElement === anchor.parentElement) readout.after(panel);
@@ -205,9 +205,9 @@
             `<button type="button" class="text-button fx-stack-title" data-stack-act="inspect" data-stack-idx="${idx}">${idx + 1}. ${hk.type}${hk.muted ? ' (muted)' : ''}</button>` +
             `<div class="fx-stack-btns">` +
             `<button type="button" class="text-button" data-stack-act="mute" data-stack-idx="${idx}" title="Mute/Unmute">${hk.muted ? 'Unmute' : 'Mute'}</button>` +
-            `<button type="button" class="text-button" data-stack-act="up" data-stack-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>` +
-            `<button type="button" class="text-button" data-stack-act="down" data-stack-idx="${idx}" ${idx === hooks.length - 1 ? 'disabled' : ''}>↓</button>` +
-            `<button type="button" class="text-button" data-stack-act="remove" data-stack-idx="${idx}">×</button>` +
+            `<button type="button" class="text-button" data-stack-act="up" data-stack-idx="${idx}" aria-label="Move ${hk.type} layer up" title="Move layer up" ${idx === 0 ? 'disabled' : ''}>↑</button>` +
+            `<button type="button" class="text-button" data-stack-act="down" data-stack-idx="${idx}" aria-label="Move ${hk.type} layer down" title="Move layer down" ${idx === hooks.length - 1 ? 'disabled' : ''}>↓</button>` +
+            `<button type="button" class="text-button" data-stack-act="remove" data-stack-idx="${idx}" aria-label="Remove ${hk.type} layer" title="Remove layer">×</button>` +
             `</div>`;
           li.append(head);
           if (idx === expandedIdx) {

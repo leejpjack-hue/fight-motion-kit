@@ -77,7 +77,7 @@
 
     const slotHead = document.createElement('div');
     slotHead.className = 'dual-cam-head sub-header micro-frame-head';
-    slotHead.innerHTML = '<span class="small-muted">CLIP SMALL ACTIONS</span><button type="button" class="text-button" id="addMicroFrame">＋ Add 1–2f action</button>';
+    slotHead.innerHTML = '<span class="small-muted">CLIP SMALL ACTIONS</span><button type="button" class="text-button" id="addMicroFrame">+ Add 1–2f action</button>';
 
     const slotList = document.createElement('div');
     slotList.id = 'microFrameList';
@@ -219,6 +219,7 @@
         strInput.max = '2';
         strInput.step = '0.05';
         strInput.value = String(mf.strength != null ? mf.strength : 1);
+        strInput.setAttribute('aria-label', 'Micro-frame strength');
         strInput.title = 'Strength';
 
         grid.append(frSel, atSel, dirSel, strInput);

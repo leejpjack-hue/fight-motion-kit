@@ -1,0 +1,103 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+const html = read('public/ui/index.html');
+const css = read('public/ui/styles.css');
+const uiLayout = read('public/ui/ui-layout.js');
+const hf = read('public/ui/hf-09-12-14.js');
+const fxStack = read('public/ui/fx-stack.js');
+const microFrames = read('public/ui/micro-frames-ui.js');
+const multiTrack = read('public/ui/multi-track-timeline.js');
+const appJs = read('public/ui/app.js');
+const cameraUi = read('public/ui/camera-ui.js');
+
+test('HM-UI-AUDIT: native <dialog> elements satisfy modern-web-guidance accessibility and scroll containment', () => {
+  const dialogIds = [
+    ['exportDialog', 'exportDialogTitle'],
+    ['stripDialog', 'stripDialogTitle'],
+    ['projectMediaDialog', 'projectMediaDialogTitle'],
+    ['templateDialog', 'templateDialogTitle'],
+    ['marketSpritegenDialog', 'marketSpritegenDialogTitle'],
+    ['helpDialog', 'helpDialogTitle'],
+  ];
+
+  for (const [dlgId, titleId] of dialogIds) {
+    const dlgRe = new RegExp(`<dialog[^>]*id="${dlgId}"[^>]*>[\\s\\S]*?<\\/dialog>`);
+    const match = html.match(dlgRe);
+    assert.ok(match, `Missing <dialog id="${dlgId}">`);
+    const tag = match[0].match(/<dialog[^>]*>/)[0];
+    assert.match(tag, new RegExp(`aria-labelledby="${titleId}"`), `${dlgId} must have aria-labelledby="${titleId}"`);
+    assert.match(tag, /closedby="any"/, `${dlgId} should declare closedby="any"`);
+    assert.ok(match[0].includes(`id="${titleId}"`), `${dlgId} heading must carry id="${titleId}"`);
+    assert.match(match[0], /class="dialog-close"/, `${dlgId} must include a .dialog-close button`);
+  }
+
+  // Strip fieldset has first-child <legend> and non-submit commit button
+  assert.match(html, /<fieldset id="stripFields"><legend class="sr-only">[^<]+<\/legend>/);
+  assert.match(html, /<button type="button" id="commitStrip" disabled>/);
+
+  // Scroll-chaining containment on native modal dialogs & backdrops
+  assert.match(css, /dialog:modal\{[^}]*overscroll-behavior:contain/);
+  assert.match(css, /dialog::backdrop\{[^}]*overflow:hidden[^}]*overscroll-behavior:contain/);
+
+  // Backdrop click light-dismiss fallback guards busy export/strip state
+  assert.match(uiLayout, /document\.querySelectorAll\('dialog'\)\.forEach/);
+  assert.match(uiLayout, /S\.pendingCommit \|\| S\.recording/);
+});
+
+test('HM-UI-AUDIT: eliminates tofu glyphs, labels icon-only controls, and fixes ARIA roles', () => {
+  // No fullwidth plus (U+FF0B), eye emoji (U+1F441), or square corners (U+26F6) across audited UI files
+  for (const [name, content] of [
+    ['index.html', html],
+    ['app.js', appJs],
+    ['fx-stack.js', fxStack],
+    ['micro-frames-ui.js', microFrames],
+    ['multi-track-timeline.js', multiTrack],
+    ['camera-ui.js', cameraUi],
+  ]) {
+    assert.equal(/[＋👁⛶]/.test(content), false, `${name} must not contain missing-font tofu glyphs (＋/👁/⛶)`);
+  }
+
+  // Accessible labels on timeline track icon buttons
+  assert.match(html, /id="trackAddFg"[^>]*aria-label="Add foreground prop at playhead"/);
+  assert.match(html, /id="trackMuteFg"[^>]*aria-label="Hide foreground track"/);
+  assert.match(html, /id="trackMuteBg"[^>]*aria-label="Hide background track"/);
+  assert.match(multiTrack, /fgBtn\.setAttribute\('aria-label', m\.fg \? 'Show foreground track' : 'Hide foreground track'\)/);
+  assert.match(multiTrack, /bgBtn\.setAttribute\('aria-label', m\.bg \? 'Show background track' : 'Hide background track'\)/);
+
+  // Accessible labels on FX stack reorder/remove buttons and micro-frame strength slider
+  assert.match(fxStack, /aria-label="Move \$\{hk\.type\} layer up"/);
+  assert.match(fxStack, /aria-label="Move \$\{hk\.type\} layer down"/);
+  assert.match(fxStack, /aria-label="Remove \$\{hk\.type\} layer"/);
+  assert.match(microFrames, /strInput\.setAttribute\('aria-label', 'Micro-frame strength'\)/);
+
+  // Valid ARIA role on Preview beat chip group + backgroundPanel aria-controls target
+  assert.match(uiLayout, /id="studioPreviewBeatList" class="studio-beat-list" role="group"/);
+  assert.match(html, /<section id="backgroundPanel" class="background-panel"/);
+});
+
+test('HM-UI-AUDIT: mobile safe-area, focus clearance, non-truncating filter bar, and caption preservation', () => {
+  assert.match(html, /<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">/);
+  assert.match(css, /html\{scroll-padding-bottom:calc\(/);
+  assert.match(css, /\.section-filter-bar button\{[^}]*flex:1 0 auto[^}]*min-width:max-content/);
+  assert.match(css, /\.track-header-fg,\.track-header-bg\{[^}]*min-height:48px/);
+  assert.match(css, /font-size:16px/);
+
+  // Caption style selection preserves unsaved user-typed caption text instead of overwriting with sample
+  assert.match(hf, /var typedCaption = liveCaptionInput/);
+  assert.match(hf, /if \(typedCaption && !clip\.caption\)/);
+
+  // 5.00s eight-plate starter demo stays intact
+  const demo = JSON.parse(read('public/shows/daiyu-wang-five-seconds.json'));
+  assert.equal(demo.show_id, 'daiyu-wang-five-seconds');
+  assert.equal(demo.atoms.length, 8);
+  const total = demo.atoms.reduce((s, a) => s + Number(a.duration_s || 0), 0);
+  assert.ok(Math.abs(total - 5.0) < 0.001, `Expected 5.00s demo, got ${total}`);
+});

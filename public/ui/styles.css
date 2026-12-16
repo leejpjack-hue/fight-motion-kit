@@ -938,3 +938,57 @@ button{font-size:var(--fs-sm);border-radius:var(--radius-md)}
   .studio-beat-list{grid-template-columns:repeat(2,minmax(0,1fr))}
   .studio-shortcuts-grid{grid-template-columns:minmax(0,1fr) auto}
 }
+
+/* === HM-UI-AUDIT: Modern Web Guidance Accessibility, Dialog & Form-Factor Polish === */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+body{overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}
+.field-hint,.muted,.empty-stage-desc{text-wrap:pretty}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
+button:not(:disabled):active{transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){button:not(:disabled):active{transform:none}}
+
+/* Non-truncating swipeable filter bar (prevents "Quick tw..." / "BG / FG l..." clipping) */
+.section-filter-bar{scrollbar-width:none;scroll-snap-type:x proximity}
+.section-filter-bar::-webkit-scrollbar{display:none}
+.section-filter-bar button{flex:1 0 auto;min-width:max-content;overflow:visible;text-overflow:clip;scroll-snap-align:start;padding:4px 9px}
+
+/* Clean Timeline FG/BG headers (no top-border clipping) & WCAG 2.5.8 >=24px desktop hit targets */
+.track-header-fg,.track-header-bg{height:auto;min-height:48px;padding:4px 6px;gap:4px}
+.timeline-lane-fg,.timeline-lane-bg{min-height:48px;height:auto}
+.track-mini-btn{min-width:24px;min-height:24px;padding:2px 6px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.icon-button{display:inline-flex;align-items:center;justify-content:center}
+.media-add{min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.text-button,.fg-jump .text-button{min-height:24px;display:inline-flex;align-items:center}
+.peek-dl{min-height:24px;padding:3px 6px;display:inline-flex;align-items:center;justify-content:center}
+.show-lint-summary,.timeline-json-summary,.history-receipts-summary{min-height:28px;display:flex;align-items:center}
+.first-path button,.plate-jump button,.fit-chips button{min-height:26px}
+.fx-path-handle{width:24px;height:24px;margin:-12px 0 0 -12px;line-height:20px}
+.fx-path-points .text-button{min-width:24px;min-height:24px;justify-content:center}
+#importReceiptDismiss{min-width:26px;min-height:26px}
+
+/* Mobile Focus Not Obscured (WCAG 2.4.11), Footer Clearance, Touch Targets & iOS Zoom Prevention */
+@media(max-width:900px){
+  html{scroll-padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  body.shell{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  .workspace:not(:has(#shellFocusPreview:checked)) #durationLiteracy{display:none}
+  .section-filter-bar button{min-height:36px;padding:6px 10px}
+}
+@media(max-width:600px){
+  #openProject,#saveProject{min-height:36px;padding:4px 6px;font-size:10px}
+  #exportOpen{min-height:36px;padding:4px 8px;font-size:10.5px}
+  .transport .icon-button{min-width:30px;min-height:36px;padding:3px 4px}
+  .play-button{min-width:36px;width:36px;min-height:36px;height:36px}
+  .studio-export-btn{min-height:36px;padding:5px 9px;font-size:11px}
+  #safeGuidesToggle,#onionToggle,#loop{min-height:36px;padding:6px 9px;font-size:11px}
+  .frame-peek-actions button{min-height:36px;padding:6px 9px;font-size:11px}
+  .peek-dl{min-height:32px;font-size:10px}
+  .ui-drawer-toggle,.library-bottom .ui-drawer-toggle,.macro-button{min-height:34px;padding:5px 10px}
+  .first-path button,.plate-jump button,.fit-chips button{min-height:36px}
+  .studio-card-head{gap:6px 10px}
+  .studio-qa-shortcuts .studio-card-head>div{flex-wrap:wrap;gap:4px 8px}
+  #projectTitle,#plateJumpSearch,.clip-name-row #clipName,#caption,.studio-compare-slot #abSource,.studio-compare-slot #peekDiffMode,.library input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),.library select,.library textarea,.inspector input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),.inspector select,.inspector textarea,.timeline-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),.timeline-panel select,.timeline-panel textarea,.studio-compare-slot select,dialog input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),dialog select,dialog textarea{font-size:16px}
+  .studio-compare-slot #peekDiffMode{max-width:none}
+  #plateJumpSearch{width:124px}
+}

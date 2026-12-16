@@ -402,8 +402,16 @@
     function syncMuteUi() {
       const m = S.trackMute || { fg: false, bg: false };
       const fgBtn = $('trackMuteFg'), bgBtn = $('trackMuteBg');
-      if (fgBtn) { fgBtn.setAttribute('aria-pressed', String(!!m.fg)); fgBtn.classList.toggle('is-muted', !!m.fg); }
-      if (bgBtn) { bgBtn.setAttribute('aria-pressed', String(!!m.bg)); bgBtn.classList.toggle('is-muted', !!m.bg); }
+      if (fgBtn) {
+        fgBtn.setAttribute('aria-pressed', String(!!m.fg));
+        fgBtn.setAttribute('aria-label', m.fg ? 'Show foreground track' : 'Hide foreground track');
+        fgBtn.classList.toggle('is-muted', !!m.fg);
+      }
+      if (bgBtn) {
+        bgBtn.setAttribute('aria-pressed', String(!!m.bg));
+        bgBtn.setAttribute('aria-label', m.bg ? 'Show background track' : 'Hide background track');
+        bgBtn.classList.toggle('is-muted', !!m.bg);
+      }
       $('timelineFgLane')?.classList.toggle('is-muted', !!m.fg);
       $('timelineBgLane')?.classList.toggle('is-muted', !!m.bg);
     }
@@ -588,7 +596,7 @@
       if (!model.fgBars.length) {
         const empty = document.createElement('div');
         empty.className = 'track-empty-hint';
-        empty.textContent = 'No foreground props — click ＋ to place one independently from character clips';
+        empty.textContent = 'No foreground props — click + to place one independently from character clips';
         fgLane.append(empty);
       } else {
         for (const barItem of model.fgBars) {

@@ -23,6 +23,7 @@
       id,
       container,
       toggleBtn,
+      sectionName: opts.sectionName || '',
       mobileDefaultOpen: !!opts.mobileDefaultOpen,
       desktopDefaultOpen: opts.desktopDefaultOpen !== undefined ? !!opts.desktopDefaultOpen : true,
       userSetMobile: null,
@@ -43,7 +44,11 @@
   function applyDrawerState(entry, open) {
     entry.container.dataset.uiCollapsed = open ? 'false' : 'true';
     entry.toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    entry.toggleBtn.textContent = open ? entry.labels.open : entry.labels.closed;
+    const txt = open ? entry.labels.open : entry.labels.closed;
+    entry.toggleBtn.textContent = txt;
+    if (entry.sectionName && (txt === 'Collapse' || txt === 'Expand')) {
+      entry.toggleBtn.setAttribute('aria-label', `${txt} ${entry.sectionName}`);
+    }
   }
 
   function syncAllDrawersForViewport() {
@@ -77,6 +82,7 @@
     if (!sectionEl || drawers.has(id)) return;
     const head = headSelector ? sectionEl.querySelector(headSelector) : sectionEl.firstElementChild;
     if (!head) return;
+    const rawName = (opts.sectionName || head.textContent || id).replace(/\s+/g, ' ').trim().slice(0, 48);
     const btn = makeToggleButton('drawerToggle_' + id, sectionEl.id || '');
     head.appendChild(btn);
     head.classList.add('ui-collapsible-head');
@@ -84,7 +90,7 @@
       if (ev.target.closest('button, input, select, a, label')) return;
       btn.click();
     });
-    registerDrawer(id, sectionEl, btn, opts);
+    registerDrawer(id, sectionEl, btn, Object.assign({}, opts, { sectionName: rawName }));
   }
 
   function mountDynamicDrawers() {
@@ -413,7 +419,7 @@
       '  <div><span class="eyebrow">BEATS</span><span id="studioBeatsMeta" class="small-muted"></span></div>',
       '  <button type="button" id="studioJumpToTimeline" class="ui-drawer-toggle">Open Timeline →</button>',
       '</div>',
-      '<div id="studioPreviewBeatList" class="studio-beat-list" role="list"></div>'
+      '<div id="studioPreviewBeatList" class="studio-beat-list" role="group" aria-label="Timeline beats"></div>'
     ].join('');
 
     // 2. Selected clip card
@@ -620,9 +626,26 @@
     });
 
     // Opening Export resets scrollTop so primary export actions stay in view
-    $('exportOpen')?.addEventListener('click', () => {
+    const resetExportScroll = () => {
       const dlg = $('exportDialog');
       if (dlg) dlg.scrollTop = 0;
+    };
+    $('exportOpen')?.addEventListener('click', resetExportScroll);
+    $('studioExportVideo')?.addEventListener('click', resetExportScroll);
+
+    // Light-dismiss native <dialog> modals on backdrop click (fallback for browsers without closedby="any"),
+    // while never dismissing during an in-flight export or strip commit.
+    document.querySelectorAll('dialog').forEach(dlg => {
+      dlg.addEventListener('click', ev => {
+        if (!dlg.open || ev.target !== dlg) return;
+        const r = dlg.getBoundingClientRect();
+        const outside = ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+        if (!outside) return;
+        if (S.pendingCommit || S.recording || document.querySelector('.workspace')?.inert) return;
+        if (dlg.querySelector('fieldset:disabled')) return;
+        const cancelEv = new Event('cancel', { cancelable: true });
+        if (dlg.dispatchEvent(cancelEv)) dlg.close();
+      });
     });
 
     // Opening Bake QA explicitly expands the Bake QA drawer inside Export dialog
