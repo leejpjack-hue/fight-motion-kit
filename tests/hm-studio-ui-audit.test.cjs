@@ -101,3 +101,20 @@ test('HM-UI-AUDIT: mobile safe-area, focus clearance, non-truncating filter bar,
   const total = demo.atoms.reduce((s, a) => s + Number(a.duration_s || 0), 0);
   assert.ok(Math.abs(total - 5.0) < 0.001, `Expected 5.00s demo, got ${total}`);
 });
+
+test('HM-GESTURE-PAD: Mobile 05 Gesture Pad follows modern-web-guidance (popover, pan-y scroll safety, >=44px pads, reduced motion)', () => {
+  const gp = read('public/ui/gesture-pad.js');
+  assert.ok(html.includes('<script src="/ui/gesture-pad.js" defer></script>'), 'index.html loads gesture-pad.js');
+  // Feature-detected native Popover API + cursor anchor + focus routing
+  assert.match(gp, /Object\.hasOwn\(HTMLElement\.prototype,\s*'popover'\)/);
+  assert.match(gp, /showPopover\(\{\s*source:\s*menuAnchor\s*\}\)/);
+  // Strictly FE-only, zero photo overlays (dust/fire/pink_slash)
+  assert.doesNotMatch(gp, /\/api\/compose|api\.teqcon\.uk|:8770|wrangler/i);
+  assert.doesNotMatch(gp, /'dust'|'hit_pink'|'fire'/);
+  // Touch scroll safety + opt-in reduced-motion + 44px mobile thumb targets
+  assert.match(css, /#stage\{touch-action:pan-y\}/);
+  assert.match(css, /\.stage-surround\[data-cam-draw="true"\] #stage\{touch-action:none/);
+  assert.match(css, /@media\(prefers-reduced-motion:no-preference\)\{\.gesture-pad-toast\{transition:opacity/);
+  assert.match(css, /\.gpad-btn\{[^}]*min-height:44px/);
+  assert.match(css, /\.workspace:has\(#shellFocusPreview:checked\) #gesturePadDeck\{display:grid;order:4\}/);
+});

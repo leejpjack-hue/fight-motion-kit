@@ -498,6 +498,42 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
     await assertA11yInvariants(page, 'Phone390:Preview', { isMobile: true });
     await snap(page, 'e2e-m-preview.png');
 
+    // Verify 05 Mobile Gesture Pad: HUD + hairline beat edge + 12 >=44px thumb pads + live FX stamp + native Popover menu
+    const gpadInfo = await page.evaluate(() => {
+      const pads = [...document.querySelectorAll('#gesturePadDeck .gpad-btn')];
+      const hudR = document.getElementById('gesturePadHud').getBoundingClientRect();
+      const stageR = document.getElementById('stage').getBoundingClientRect();
+      const deckR = document.getElementById('gesturePadDeck').getBoundingClientRect();
+      const railR = document.querySelector('nav.shell-rail').getBoundingClientRect();
+      return {
+        padCount: pads.length,
+        minPadH: Math.min(...pads.map((p) => Math.round(p.getBoundingClientRect().height))),
+        hudAboveStage: hudR.bottom <= stageR.top + 16,
+        deckBelowStage: deckR.top >= stageR.bottom - 2,
+        deckAboveFold: deckR.bottom <= railR.top + 8,
+      };
+    });
+    assert.equal(gpadInfo.padCount, 12, 'Mobile Gesture Pad has 12 symmetrical thumb pads');
+    assert.ok(gpadInfo.minPadH >= 44, `All mobile Gesture Pad buttons >=44px (min=${gpadInfo.minPadH})`);
+    assert.equal(gpadInfo.hudAboveStage, true, 'Gesture HUD sits cleanly above stage');
+    assert.equal(gpadInfo.deckBelowStage, true, 'Gesture Pad sits cleanly below stage');
+    assert.equal(gpadInfo.deckAboveFold, true, 'Gesture Pad fits above mobile bottom rail');
+
+    await page.click('#gestureFx_hitstop_2f');
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[0].fx_hooks?.[0]?.type), 'hitstop_2f', 'Mobile Gesture Pad stamps hitstop_2f live');
+    await page.click('#gestureCamDrawBtn');
+    assert.equal(await page.getAttribute('#gestureCamDrawBtn', 'aria-pressed'), 'true', 'Cam Draw toggle activates');
+    await page.click('#gestureCamDrawBtn');
+    await page.click('#gestureRadialBtn');
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => document.getElementById('gestureRadialMenu').matches(':popover-open') || !document.getElementById('gestureRadialMenu').hidden), true, 'Gesture actions popover opens');
+    await snap(page, 'e2e-m-gesture-menu.png');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    await page.click('#gestureFx_none');
+    await page.waitForTimeout(80);
+
     for (const [label, radio, shot] of [
       ['Phone390:Media', 'shellFocusMedia', 'e2e-m-media.png'],
       ['Phone390:Timeline', 'shellFocusTimeline', 'e2e-m-timeline.png'],

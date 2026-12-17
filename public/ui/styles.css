@@ -992,3 +992,71 @@ button:not(:disabled):active{transform:translateY(1px)}
   .studio-compare-slot #peekDiffMode{max-width:none}
   #plateJumpSearch{width:124px}
 }
+
+/* === HM-GESTURE-PAD: Mobile 05 Handheld Gesture Pad & Direct-Manipulation Stage === */
+#stage{touch-action:pan-y}
+.stage-surround[data-cam-draw="true"] #stage{touch-action:none;cursor:crosshair}
+.gesture-chalk-overlay{position:absolute;inset:var(--stage-pad);width:calc(100% - 2 * var(--stage-pad));height:calc(100% - 2 * var(--stage-pad));pointer-events:none;z-index:5}
+.gesture-pad-toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);z-index:6;padding:8px 16px;border-radius:8px;border:1.5px solid var(--shell-accent);background:color-mix(in srgb,var(--shell-bg) 88%,transparent);color:var(--shell-accent);font:700 13px/1.2 ui-monospace,SFMono-Regular,monospace;letter-spacing:.06em;text-transform:uppercase;pointer-events:none;opacity:0}
+@media(prefers-reduced-motion:no-preference){.gesture-pad-toast{transition:opacity 160ms ease-out,transform 160ms ease-out}}
+.gesture-pad-toast.is-visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.gesture-pad-hud{display:none;flex-direction:column;gap:2px;padding:7px 10px;border-radius:10px;background:var(--shell-panel);border:1px solid var(--shell-line)}
+.gesture-hud-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.gesture-hud-top strong{font-size:12.5px;font-weight:700;color:var(--shell-accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gesture-hud-top output{font:600 11px/1 ui-monospace,SFMono-Regular,monospace;color:var(--shell-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gesture-hud-sub{font:500 10.5px/1.3 ui-monospace,SFMono-Regular,monospace;color:var(--shell-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.gesture-beat-edge{display:none;gap:4px;align-items:center;padding:6px 0 4px}
+.gesture-beat-seg{position:relative;border:0;padding:0;min-height:24px;background:transparent;display:flex;align-items:center;cursor:pointer}
+.gesture-beat-seg::after{content:"";display:block;width:100%;height:5px;border-radius:999px;background:color-mix(in srgb,var(--shell-muted) 42%,var(--shell-line));transition:background 140ms ease,transform 140ms ease}
+.gesture-beat-seg.is-active::after{background:var(--shell-accent);transform:scaleY(1.6)}
+
+.gesture-pad-deck{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
+.gesture-pad-deck[data-desktop-open="true"]{display:grid;order:4;margin-top:8px}
+.gpad-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:6px 4px;border-radius:9px;background:var(--shell-panel);border:1px solid var(--shell-line);color:var(--shell-text);font-weight:650;line-height:1.15;text-align:center}
+.gpad-btn:hover{border-color:var(--shell-shot-line);background:var(--shell-raised)}
+.gpad-hint{font:700 9px/1 ui-monospace,SFMono-Regular,monospace;letter-spacing:.08em;color:var(--shell-muted);text-transform:uppercase}
+.gpad-main{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gpad-primary{background:var(--shell-accent-dim);border-color:var(--shell-shot-line);color:var(--shell-accent)}
+.gpad-primary.is-playing{background:var(--shell-accent);border-color:var(--shell-accent);color:var(--shell-accent-ink)}
+.gpad-primary.is-playing .gpad-hint{color:var(--shell-accent-ink);opacity:.8}
+.gpad-btn[aria-pressed="true"]{background:var(--shell-accent);border-color:var(--shell-accent);color:var(--shell-accent-ink)}
+.gpad-btn[aria-pressed="true"] .gpad-hint{color:var(--shell-accent-ink);opacity:.8}
+.gpad-fx .gpad-hint{color:var(--hit)}
+.gpad-fx[aria-pressed="true"] .gpad-hint{color:var(--shell-accent-ink)}
+
+.gesture-desktop-toggle{font-size:11px;background:none;border-color:transparent;color:var(--shell-muted);padding:4px 8px}
+.gesture-desktop-toggle[aria-pressed="true"]{color:var(--shell-accent);background:var(--shell-accent-dim);border-color:var(--shell-shot-line)}
+
+.gesture-menu-anchor{position:fixed;inline-size:0;block-size:0;pointer-events:none}
+.gesture-radial-menu{margin:0;padding:8px;border-radius:12px;border:1.5px solid var(--shell-accent);background:color-mix(in srgb,var(--shell-bar) 96%,#000);color:var(--shell-text);box-shadow:0 18px 40px rgba(0,0,0,.55);display:grid;grid-template-columns:repeat(2,minmax(112px,1fr));gap:6px;min-width:244px}
+.gesture-radial-menu[popover]:not(:popover-open){display:none}
+.gesture-radial-menu[hidden]{display:none!important}
+@supports (position-area: block-end){
+  .gesture-radial-menu[popover]{inset:auto;position-area:block-end;position-try-fallbacks:flip-block,flip-inline}
+}
+.gesture-radial-menu button{min-height:40px;padding:7px 10px;border-radius:8px;background:var(--shell-raised);border:1px solid var(--shell-line);color:var(--shell-text);font-size:12px;font-weight:650;text-align:center}
+.gesture-radial-menu button:hover,.gesture-radial-menu button:focus-visible{border-color:var(--shell-accent);background:var(--shell-accent-dim);color:var(--shell-accent)}
+
+/* Mobile Preview (<= 900px): Activate 05 Handheld Gesture Pad directly on first screen */
+@media(max-width:900px){
+  .gesture-desktop-toggle{display:none}
+  .workspace:has(#shellFocusPreview:checked) #gesturePadHud{display:flex;order:1;margin-bottom:6px}
+  .workspace:has(#shellFocusPreview:checked) #abContainer{order:2}
+  .workspace:has(#shellFocusPreview:checked) #gestureBeatEdge{display:flex;order:3}
+  .workspace:has(#shellFocusPreview:checked) #gesturePadDeck{display:grid;order:4}
+  .workspace:has(#shellFocusPreview:checked) .transport{order:5;padding:6px 0 4px;flex-wrap:nowrap;justify-content:space-between}
+  .workspace:has(#shellFocusPreview:checked) #studioStageScrubRow{order:6}
+  .workspace:has(#shellFocusPreview:checked) .preview-heading{order:7;margin:10px 0 2px}
+  .workspace:has(#shellFocusPreview:checked) #durationLiteracy{order:8;margin:0 0 4px}
+  .workspace:has(#shellFocusPreview:checked) #studioPreviewDeck{order:9;margin-top:12px;padding-top:12px}
+  /* Hide duplicate mobile transport buttons already present on the 3x4 Gesture Pad & HUD while keeping #play & #studioExportVideo accessible */
+  .workspace:has(#shellFocusPreview:checked) .transport #restart,
+  .workspace:has(#shellFocusPreview:checked) .transport #previous,
+  .workspace:has(#shellFocusPreview:checked) .transport #next,
+  .workspace:has(#shellFocusPreview:checked) .transport #timecode{display:none}
+  .workspace:has(#shellFocusPreview:checked) #gesturePadHud[hidden],
+  .workspace:has(#shellFocusPreview:checked) #gestureBeatEdge[hidden],
+  .workspace:has(#shellFocusPreview:checked) #gesturePadDeck[hidden]{display:none!important}
+}
