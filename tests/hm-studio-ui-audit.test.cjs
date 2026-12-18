@@ -136,3 +136,29 @@ test('HM-KINETIC-GALLERY: New Option 3 production layer follows modern-web-guida
   assert.match(css, /body\.studio-gallery .studio-beat-list\{[^}]*scroll-snap-type:x proximity/);
   assert.match(css, /\.gallery-field input\[type="text"\]\{font-size:16px;min-height:44px\}/);
 });
+
+test('HM-MOBILE-USABILITY: single-row phone topbar, sticky Preview 2-mode switch, 1-to-1 FX sync, ARIA/popover & OS text-scale fixes', () => {
+  const gp = read('public/ui/gesture-pad.js');
+  const kg = read('public/ui/kinetic-gallery.js');
+  assert.match(html, /<meta name="text-scale" content="scale">/);
+  // Popover button-group semantics (no incomplete role="menu" without arrow-key nav) + aria-expanded sync
+  assert.doesNotMatch(gp, /setAttribute\('role',\s*'menu'\)/);
+  assert.doesNotMatch(gp, /setAttribute\('aria-haspopup',\s*'menu'\)/);
+  assert.match(gp, /setAttribute\('aria-expanded'/);
+  // No invalid aria-pressed on label-swapping Play exchange button
+  assert.doesNotMatch(kg, /playBtn\.setAttribute\('aria-pressed'/);
+  // Decorative light-well image deprioritized for LCP
+  assert.match(kg, /img\.fetchPriority = 'low'/);
+  // 1-to-1 canonical FX set shared between Gesture Pad and Quick Beat Sheet
+  for (const fx of ['none', 'shake', 'hit_orange', 'hitstop_2f', 'fist_pressure', 'speed_lines']) {
+    assert.ok(gp.includes(`fx: '${fx}'`), `gesture-pad.js includes canonical FX ${fx}`);
+    assert.ok(kg.includes(`id: '${fx}'`), `kinetic-gallery.js includes canonical FX ${fx}`);
+  }
+  // Single-row mobile project menu + mobile Preview 2-mode switcher + collapsed developer exports
+  assert.match(uiLayout, /mountMobileProjectMenu/);
+  assert.match(uiLayout, /exportAdvancedWrap/);
+  assert.match(uiLayout, /!\('closedBy' in HTMLDialogElement\.prototype\)/);
+  assert.match(gp, /mobilePreviewModeBar/);
+  assert.match(gp, /gestureHudUndo/);
+  assert.match(css, /position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline/);
+});

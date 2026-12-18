@@ -6,7 +6,8 @@
   const $ = id => document.getElementById(id);
 
   const MOBILE_MQ = window.matchMedia('(max-width: 900px)');
-  const NARROW_MQ = window.matchMedia('(max-width: 600px)');
+  const NARROW_MQ = window.matchMedia('(max-width: 768px)');
+  const SUPPORTS_POPOVER = Object.hasOwn(HTMLElement.prototype, 'popover');
   let autoMobileFocus = false;
   let autoCollapsedAb = false;
   let userToggledAbOnMobile = false;
@@ -54,7 +55,7 @@
   function syncAllDrawersForViewport() {
     const mobile = isMobile();
     for (const entry of drawers.values()) {
-      if (entry.id === 'exportBake') {
+      if (entry.id === 'exportBake' || entry.id === 'exportAdvanced') {
         const narrow = !!(NARROW_MQ && NARROW_MQ.matches);
         const open = narrow ? (entry.userSetMobile ?? false) : (entry.userSetDesktop ?? true);
         applyDrawerState(entry, open);
@@ -191,6 +192,32 @@
         mobileDefaultOpen: false,
         desktopDefaultOpen: true,
         labels: { open: 'Hide QA ▴', closed: 'Preset · Matrix · QA ▾' }
+      });
+    }
+    // 5b. Collapse CLI/power export options (Frame sequence + Timing pack) on narrow screens so primary exports stay uncluttered
+    const exportOpts = document.querySelector('#exportDialog .export-options');
+    const expFrames = $('exportFrames');
+    const expTiming = $('exportTiming');
+    if (exportOpts && expFrames && expTiming && !$('exportAdvancedWrap')) {
+      const advWrap = document.createElement('div');
+      advWrap.id = 'exportAdvancedWrap';
+      advWrap.className = 'export-advanced-wrap';
+      const advHead = document.createElement('div');
+      advHead.className = 'export-advanced-head';
+      advHead.innerHTML = '<span class="eyebrow">DEVELOPER EXPORTS</span>';
+      const advBody = document.createElement('div');
+      advBody.id = 'exportAdvancedBody';
+      advBody.className = 'export-advanced-body';
+      const advBtn = makeToggleButton('exportAdvancedToggle', 'exportAdvancedBody');
+      advHead.appendChild(advBtn);
+      advBody.append(expFrames, expTiming);
+      advWrap.append(advHead, advBody);
+      exportOpts.appendChild(advWrap);
+      registerDrawer('exportAdvanced', advWrap, advBtn, {
+        sectionName: 'Developer exports',
+        mobileDefaultOpen: false,
+        desktopDefaultOpen: true,
+        labels: { open: 'Hide ▴', closed: 'Frames · Timing pack ▾' }
       });
     }
     mountDynamicDrawers();
@@ -475,6 +502,14 @@
     deck.append(beatsCard, lowerGrid);
     stageWell.appendChild(deck);
 
+    // Keep Compare A/B collapsed on mobile Preview until requested (noise reduction)
+    mountGroupDrawer('previewCompare', compareCard, '.studio-card-head', {
+      sectionName: 'Compare A/B reference',
+      mobileDefaultOpen: false,
+      desktopDefaultOpen: true,
+      labels: { open: 'Hide', closed: 'Show A/B' }
+    });
+
     $('studioJumpToTimeline')?.addEventListener('click', () => switchView('timeline'));
     $('studioJumpToClip')?.addEventListener('click', () => switchView('clip'));
     $('studioQuickTrimMinus')?.addEventListener('click', () => $('shorter')?.click());
@@ -633,20 +668,31 @@
     $('exportOpen')?.addEventListener('click', resetExportScroll);
     $('studioExportVideo')?.addEventListener('click', resetExportScroll);
 
-    // Light-dismiss native <dialog> modals on backdrop click (fallback for browsers without closedby="any"),
-    // while never dismissing during an in-flight export or strip commit.
-    document.querySelectorAll('dialog').forEach(dlg => {
-      dlg.addEventListener('click', ev => {
-        if (!dlg.open || ev.target !== dlg) return;
+    // Light-dismiss native <dialog> modals on backdrop pointer press+release (fallback for browsers without closedby="any"),
+    // while never dismissing during an in-flight export, strip commit, or accidental slider drag past the edge.
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (ev, dlg) => {
         const r = dlg.getBoundingClientRect();
-        const outside = ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
-        if (!outside) return;
-        if (S.pendingCommit || S.recording || document.querySelector('.workspace')?.inert) return;
-        if (dlg.querySelector('fieldset:disabled')) return;
-        const cancelEv = new Event('cancel', { cancelable: true });
-        if (dlg.dispatchEvent(cancelEv)) dlg.close();
+        return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+      };
+      document.querySelectorAll('dialog').forEach(dlg => {
+        let pressedOutside = false;
+        dlg.addEventListener('pointerdown', ev => {
+          pressedOutside = dlg.open && ev.target === dlg && isOutside(ev, dlg);
+        });
+        dlg.addEventListener('pointerup', ev => {
+          if (!pressedOutside || !dlg.open || !isOutside(ev, dlg)) {
+            pressedOutside = false;
+            return;
+          }
+          pressedOutside = false;
+          if (S.pendingCommit || S.recording || document.querySelector('.workspace')?.inert) return;
+          if (dlg.querySelector('fieldset:disabled')) return;
+          const cancelEv = new Event('cancel', { cancelable: true });
+          if (dlg.dispatchEvent(cancelEv)) dlg.close();
+        });
       });
-    });
+    }
 
     // Opening Bake QA explicitly expands the Bake QA drawer inside Export dialog
     $('openBakeQa')?.addEventListener('click', () => {
@@ -702,11 +748,104 @@
     syncAllDrawersForViewport();
   }
 
+  function mountMobileProjectMenu() {
+    const actions = document.querySelector('.topbar .project-actions');
+    if (!actions || $('mobileProjectMenuBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'mobileProjectMenuBtn';
+    btn.className = 'mobile-project-menu-btn';
+    btn.setAttribute('aria-label', 'Project menu');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'mobileProjectMenu');
+    btn.title = 'Open, save, or start a project';
+    btn.textContent = '⋯';
+
+    const menu = document.createElement('div');
+    menu.id = 'mobileProjectMenu';
+    menu.className = 'mobile-project-menu';
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', 'Project actions');
+    if (SUPPORTS_POPOVER) {
+      menu.setAttribute('popover', 'auto');
+      btn.setAttribute('popovertarget', 'mobileProjectMenu');
+    } else {
+      menu.hidden = true;
+    }
+
+    const items = [
+      { id: 'mobileMenuOpen', label: 'Open project…', fn: () => $('openProject')?.click() },
+      { id: 'mobileMenuSave', label: '↓ Save project', fn: () => $('saveProject')?.click() },
+      { id: 'mobileMenuImport', label: '+ Import images', fn: () => { switchView('media'); $('importImages')?.click(); } },
+      { id: 'mobileMenuTemplates', label: 'Templates', fn: () => $('openTemplates')?.click() },
+      { id: 'mobileMenuBlank', label: 'New blank project', fn: () => $('newProject')?.click() },
+    ];
+
+    const closeMenu = () => {
+      if (SUPPORTS_POPOVER) {
+        try { if (menu.matches(':popover-open')) menu.hidePopover(); } catch (_) {}
+      } else {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    };
+
+    items.forEach(spec => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = spec.id;
+      b.textContent = spec.label;
+      b.addEventListener('click', () => {
+        closeMenu();
+        spec.fn();
+      });
+      menu.appendChild(b);
+    });
+
+    if (SUPPORTS_POPOVER) {
+      menu.addEventListener('toggle', ev => {
+        btn.setAttribute('aria-expanded', String(ev.newState === 'open'));
+      });
+    } else {
+      btn.addEventListener('click', () => {
+        menu.hidden = !menu.hidden;
+        btn.setAttribute('aria-expanded', String(!menu.hidden));
+      });
+      document.addEventListener('click', ev => {
+        if (!menu.hidden && !ev.target.closest('#mobileProjectMenu, #mobileProjectMenuBtn')) closeMenu();
+      });
+    }
+
+    actions.prepend(btn);
+    document.body.appendChild(menu);
+  }
+
+  function mountScrollFadeHints() {
+    if (typeof IntersectionObserver === 'undefined') return;
+    if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline', 'scroll()')) return;
+    const attach = (scroller) => {
+      if (!scroller || scroller.dataset.scrollFadeWired === 'true') return;
+      scroller.dataset.scrollFadeWired = 'true';
+      const update = () => {
+        const max = scroller.scrollWidth - scroller.clientWidth;
+        scroller.classList.toggle('more-start', scroller.scrollLeft > 2);
+        scroller.classList.toggle('more-end', max - scroller.scrollLeft > 2);
+      };
+      scroller.addEventListener('scroll', update, { passive: true });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(scroller);
+      update();
+    };
+    document.querySelectorAll('.section-filter-bar, #studioPreviewBeatList').forEach(attach);
+  }
+
   mountDrawers();
   mountFilterBars();
+  mountMobileProjectMenu();
   mountMobileStageScrub();
   mountStudioPreviewDeck();
   mountQaShortcutsCard();
+  mountScrollFadeHints();
   syncLintAutoDisclosure();
   wireCrossPanelShortcuts();
   syncViewportMode();

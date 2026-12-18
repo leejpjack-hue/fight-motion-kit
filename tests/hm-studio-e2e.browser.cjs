@@ -548,12 +548,69 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
     await page.click('#gestureFx_hitstop_2f');
     await page.waitForTimeout(100);
     assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[0].fx_hooks?.[0]?.type), 'hitstop_2f', 'Mobile Gesture Pad stamps hitstop_2f live');
+
+    // Verify single-row phone topbar (<= 64px) + mobile Project Menu popover
+    const topbarH = await page.evaluate(() => Math.round(document.querySelector('header.topbar').getBoundingClientRect().height));
+    assert.ok(topbarH <= 64, `Phone topbar stays compact single-row (${topbarH}px)`);
+    await page.click('#mobileProjectMenuBtn');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => document.getElementById('mobileProjectMenu').matches(':popover-open') || !document.getElementById('mobileProjectMenu').hidden), true, 'Mobile project menu popover opens');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(80);
+
+    // Verify Mobile Preview 2-mode switch (Quick Pad <-> Beat Details): no stacked duplicate editors, 1-to-1 FX sync, live caption sync
+    await page.click('#mobileModeDetails');
+    await page.waitForTimeout(100);
+    const detailsCheck = await page.evaluate(() => {
+      const sheetR = document.getElementById('galleryQuickSheet').getBoundingClientRect();
+      const stageR = document.getElementById('stage').getBoundingClientRect();
+      const padVisible = getComputedStyle(document.getElementById('gesturePadDeck')).display !== 'none';
+      const checkedFx = document.querySelector('#gallerySheetFx input:checked')?.value;
+      return { sheetVisible: sheetR.height > 80, stageVisible: stageR.height > 120, padVisible, checkedFx };
+    });
+    assert.equal(detailsCheck.sheetVisible, true, 'Beat Details mode reveals Quick Beat Sheet');
+    assert.equal(detailsCheck.stageVisible, true, 'Stage stays visible alongside Beat Details');
+    assert.equal(detailsCheck.padVisible, false, 'Quick Pad hides cleanly when Beat Details mode is active');
+    assert.equal(detailsCheck.checkedFx, 'hitstop_2f', 'Quick Beat Sheet syncs 1-to-1 with Gesture Pad FX');
+    await snap(page, 'e2e-m-preview-details.png');
+
+    // Live caption edit syncs without requiring blur
+    await page.fill('#gallerySheetCaption', 'CRACK!');
+    await page.waitForTimeout(240);
+    assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[0].caption), 'CRACK!', 'Beat caption syncs live while typing');
+    await page.fill('#gallerySheetCaption', '');
+    await page.waitForTimeout(240);
+
+    // Switch back to Quick Pad and verify 1-tap HUD Undo
+    await page.click('#mobileModePad');
+    await page.waitForTimeout(80);
+    await page.click('#gestureFx_fist_pressure');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[0].fx_hooks?.[0]?.type), 'fist_pressure', 'Fist FX stamps live');
+    await page.click('#gestureHudUndo');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[0].fx_hooks?.[0]?.type), 'hitstop_2f', '1-tap HUD Undo reverts last FX stamp');
+
     await page.click('#gestureCamDrawBtn');
     assert.equal(await page.getAttribute('#gestureCamDrawBtn', 'aria-pressed'), 'true', 'Cam Draw toggle activates');
+    assert.match(await page.textContent('#gestureHudSub'), /Whip/, 'Cam Draw shows stroke direction legend');
     await page.click('#gestureCamDrawBtn');
     await page.click('#gestureRadialBtn');
     await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(() => document.getElementById('gestureRadialMenu').matches(':popover-open') || !document.getElementById('gestureRadialMenu').hidden), true, 'Gesture actions popover opens');
+    const menuGeom = await page.evaluate(() => {
+      const m = document.getElementById('gestureRadialMenu');
+      const r = m.getBoundingClientRect();
+      return {
+        open: m.matches(':popover-open') || !m.hidden,
+        expanded: document.getElementById('gestureRadialBtn').getAttribute('aria-expanded'),
+        left: Math.round(r.left),
+        right: Math.round(r.right),
+        vw: window.innerWidth,
+      };
+    });
+    assert.equal(menuGeom.open, true, 'Gesture actions popover opens');
+    assert.equal(menuGeom.expanded, 'true', 'Actions trigger syncs aria-expanded');
+    assert.ok(menuGeom.left >= 0 && menuGeom.right <= menuGeom.vw + 1, `Actions popover stays within viewport (${menuGeom.left}..${menuGeom.right} / ${menuGeom.vw})`);
     await snap(page, 'e2e-m-gesture-menu.png');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(100);
@@ -576,10 +633,21 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
     await page.click('label[for="shellFocusPreview"]');
     await page.waitForTimeout(180);
     await assertA11yInvariants(page, 'Phone360:Preview', { isMobile: true });
+    // Verify Actions popover stays 100% inside 360px phone viewport
+    await page.click('#gestureRadialBtn');
+    await page.waitForTimeout(80);
+    const menu360 = await page.evaluate(() => {
+      const r = document.getElementById('gestureRadialMenu').getBoundingClientRect();
+      return { left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth };
+    });
+    assert.ok(menu360.left >= 0 && menu360.right <= menu360.vw + 1, `360px Actions popover fits without clipping (${menu360.left}..${menu360.right}/${menu360.vw})`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(80);
     await page.click('#studioExportVideo');
     await page.waitForSelector('#exportDialog[open]');
     await page.waitForTimeout(150);
     await assertA11yInvariants(page, 'Phone360:ExportDialog', { isMobile: true });
+    assert.equal(await page.evaluate(() => window.HMUiLayout.getDrawerState('exportAdvanced')), false, 'Developer exports start collapsed on phone');
     await snap(page, 'e2e-m-export.png');
     await page.keyboard.press('Escape');
 

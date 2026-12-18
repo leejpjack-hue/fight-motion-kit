@@ -8,13 +8,25 @@
   if (!S || typeof document === 'undefined') return;
   const $ = (id) => document.getElementById(id);
 
+  // Canonical 6-option Strike Accent set matching Gesture Pad 1-to-1 (zero photo overlays)
   const GALLERY_FX = Object.freeze([
     { id: 'none', label: 'Clean' },
     { id: 'shake', label: 'Shake' },
-    { id: 'hit_orange', label: 'Clash' },
+    { id: 'hit_orange', label: 'Impact' },
     { id: 'hitstop_2f', label: 'Hitstop' },
+    { id: 'fist_pressure', label: 'Fist' },
     { id: 'speed_lines', label: 'Speed' },
   ]);
+
+  function activeIndexAt(atoms, t) {
+    if (!Array.isArray(atoms) || !atoms.length) return 0;
+    let acc = 0;
+    for (let i = 0; i < atoms.length; i++) {
+      acc += Number(atoms[i].duration_s) || 0;
+      if (t < acc - 1e-6) return i;
+    }
+    return atoms.length - 1;
+  }
 
   function primaryFxOf(atom) {
     const h = atom?.fx_hooks?.[0];
@@ -52,12 +64,14 @@
       img.className = 'gallery-lightwell-img is-soft';
       img.src = './assets/gallery-stone-well.jpg';
       img.alt = '';
+      img.decoding = 'async';
+      img.fetchPriority = 'low';
       bgWrap.appendChild(img);
       document.body.prepend(bgWrap);
     }
     const bgImg = $('galleryLightwellImg');
 
-    // 2. Architectural frosted Quick Beat Sheet beside the frameless 16:9 aperture
+    // 2. Architectural frosted Quick Beat Sheet beside the frameless 16:9 aperture (and Beat Details mode on mobile)
     const sheet = document.createElement('aside');
     sheet.id = 'galleryQuickSheet';
     sheet.className = 'gallery-quick-sheet';
@@ -70,7 +84,7 @@
       '    <label for="gallerySheetDur">Beat duration</label>',
       '    <output class="gallery-val" id="gallerySheetDurVal">0.50 s</output>',
       '  </div>',
-      '  <input type="range" id="gallerySheetDur" min="0.2" max="2.5" step="0.05" value="0.5">',
+      '  <input type="range" id="gallerySheetDur" min="0.2" max="2.5" step="0.05" value="0.5" aria-valuetext="0.50 seconds">',
       '</div>',
       '<div class="gallery-field">',
       '  <label for="gallerySheetCam">Camera framing</label>',
@@ -82,7 +96,7 @@
       '</div>',
       '<div class="gallery-field">',
       '  <label for="gallerySheetCaption">Beat caption</label>',
-      '  <input type="text" id="gallerySheetCaption" maxlength="80" placeholder="Optional sound word or title">',
+      '  <input type="text" id="gallerySheetCaption" maxlength="80" enterkeyhint="done" placeholder="Optional sound word or title">',
       '</div>',
       '<div class="gallery-cta-row">',
       '  <button type="button" class="gallery-play-btn" id="gallerySheetPlay">Play exchange</button>',
@@ -92,7 +106,13 @@
       '  </label>',
       '</div>',
     ].join('');
-    stageWell.appendChild(sheet);
+
+    const gestureDeck = $('gesturePadDeck');
+    if (gestureDeck && gestureDeck.parentElement === stageWell) {
+      gestureDeck.insertAdjacentElement('afterend', sheet);
+    } else {
+      stageWell.appendChild(sheet);
+    }
 
     const titleEl = $('gallerySheetTitle');
     const durInput = $('gallerySheetDur');
@@ -103,7 +123,7 @@
     const playBtn = $('gallerySheetPlay');
     const rackCheck = $('galleryRackFocus');
 
-    // Build connected 5-option parametric Strike Accent radio segmented bar
+    // Build connected 6-option parametric Strike Accent radio segmented grid
     GALLERY_FX.forEach((item) => {
       const lbl = document.createElement('label');
       lbl.className = 'gallery-seg-opt';
@@ -139,14 +159,17 @@
 
     function updateOpticalFocus() {
       if (!bgImg) return;
-      const soften = Boolean(rackCheck.checked) && !isStudioPlaying();
+      const soften = Boolean(rackCheck.checked) && !isStudioPlaying() && !coarsePointer.matches;
       bgImg.classList.toggle('is-soft', soften);
     }
 
     function syncSheet() {
       syncCameraOptions();
       const atoms = Array.isArray(S.show?.atoms) ? S.show.atoms : [];
-      const idx = Number.isInteger(S.selectedIndex) ? S.selectedIndex : 0;
+      const playing = isStudioPlaying();
+      const idx = atoms.length
+        ? (playing ? activeIndexAt(atoms, S.time || 0) : (Number.isInteger(S.selectedIndex) ? S.selectedIndex : 0))
+        : 0;
       const cur = atoms[idx] || null;
       const hasClip = Boolean(cur);
 
@@ -160,6 +183,7 @@
         const dur = Math.max(0.1, Number(cur.duration_s) || 0.5);
         titleEl.textContent = cur.label || cur.id || `Beat ${idx + 1}`;
         durVal.textContent = `${dur.toFixed(2)} s`;
+        durInput.setAttribute('aria-valuetext', `${dur.toFixed(2)} seconds`);
         if (document.activeElement !== durInput) {
           durInput.max = String(Math.max(2.5, Math.ceil(dur)));
           durInput.value = String(dur);
@@ -179,18 +203,21 @@
       } else {
         titleEl.textContent = 'No beat selected';
         durVal.textContent = '0.00 s';
+        durInput.setAttribute('aria-valuetext', '0.00 seconds');
         if (document.activeElement !== capInput) capInput.value = '';
       }
 
-      const playing = isStudioPlaying();
+      // Label swaps between Play/Pause; do not set aria-pressed (modern-web-guidance)
       playBtn.textContent = playing ? 'Pause exchange' : 'Play exchange';
-      playBtn.setAttribute('aria-pressed', String(playing));
+      playBtn.classList.toggle('is-playing', playing);
       updateOpticalFocus();
     }
 
     // Wire bi-directional controls directly into the real studio inputs so Undo & compose stay canonical
     durInput.addEventListener('input', () => {
-      durVal.textContent = `${Number(durInput.value).toFixed(2)} s`;
+      const formatted = Number(durInput.value).toFixed(2);
+      durVal.textContent = `${formatted} s`;
+      durInput.setAttribute('aria-valuetext', `${formatted} seconds`);
     });
     durInput.addEventListener('change', () => {
       const realDur = $('duration');
@@ -206,13 +233,27 @@
       realCam.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    capInput.addEventListener('change', () => {
+    // Live debounced caption sync (IME-safe) so edits appear immediately on the sticky stage without blur
+    let capSyncTimer = 0;
+    function commitCaption() {
+      clearTimeout(capSyncTimer);
       const realCap = $('caption');
       if (!realCap) return;
+      if (realCap.value === capInput.value) return;
       realCap.value = capInput.value;
       realCap.dispatchEvent(new Event('input', { bubbles: true }));
       realCap.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    capInput.addEventListener('input', (ev) => {
+      if (ev.isComposing) return;
+      clearTimeout(capSyncTimer);
+      capSyncTimer = setTimeout(commitCaption, 180);
     });
+    capInput.addEventListener('compositionend', () => {
+      clearTimeout(capSyncTimer);
+      capSyncTimer = setTimeout(commitCaption, 80);
+    });
+    capInput.addEventListener('change', commitCaption);
 
     playBtn.addEventListener('click', () => {
       $('play')?.click();
@@ -257,8 +298,10 @@
         curY = 0;
         bgImg.style.transform = 'scale(1.04)';
       }
+      updateOpticalFocus();
     };
     if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', resetParallaxIfReduced);
+    if (coarsePointer.addEventListener) coarsePointer.addEventListener('change', resetParallaxIfReduced);
     resetParallaxIfReduced();
 
     // Sync whenever project, clip, camera options, or play button state updates
@@ -271,6 +314,10 @@
     const realPlay = $('play');
     if (realPlay && typeof MutationObserver !== 'undefined') {
       new MutationObserver(syncSheet).observe(realPlay, { childList: true, characterData: true, attributes: true, subtree: true });
+    }
+    const tc = $('timecode');
+    if (tc && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncSheet).observe(tc, { childList: true, subtree: true, characterData: true });
     }
     const realCamEl = $('camera');
     if (realCamEl && typeof MutationObserver !== 'undefined') {
