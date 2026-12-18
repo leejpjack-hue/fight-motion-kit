@@ -118,3 +118,21 @@ test('HM-GESTURE-PAD: Mobile 05 Gesture Pad follows modern-web-guidance (popover
   assert.match(css, /\.gpad-btn\{[^}]*min-height:44px/);
   assert.match(css, /\.workspace:has\(#shellFocusPreview:checked\) #gesturePadDeck\{display:grid;order:4\}/);
 });
+
+test('HM-KINETIC-GALLERY: New Option 3 production layer follows modern-web-guidance & nano-banana-parallax', () => {
+  const kg = read('public/ui/kinetic-gallery.js');
+  assert.ok(html.includes('class="shell studio-gallery"'), 'index.html activates studio-gallery theme');
+  assert.ok(html.includes('<script src="/ui/kinetic-gallery.js" defer></script>'), 'index.html loads kinetic-gallery.js');
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/ui/assets/gallery-stone-well.jpg')), 'gallery-stone-well.jpg exists in public/ui/assets');
+  // Strictly FE-only & zero photo overlays (dust/fire/hit_pink)
+  assert.doesNotMatch(kg, /\/api\/compose|api\.teqcon\.uk|:8770|wrangler/i);
+  assert.doesNotMatch(kg, /'dust'|'hit_pink'|'fire'/);
+  // Optical rack-focus resets filter to none & respects reduced-motion + coarse pointer
+  assert.match(kg, /prefers-reduced-motion: reduce/);
+  assert.match(kg, /pointer: coarse/);
+  assert.match(kg, /classList\.toggle\('is-soft'/);
+  assert.match(css, /\.gallery-lightwell-img\{[^}]*filter:none/);
+  assert.match(css, /\.gallery-lightwell-img\.is-soft\{filter:blur\(6px\)\}/);
+  assert.match(css, /body\.studio-gallery .studio-beat-list\{[^}]*scroll-snap-type:x proximity/);
+  assert.match(css, /\.gallery-field input\[type="text"\]\{font-size:16px;min-height:44px\}/);
+});

@@ -264,6 +264,32 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
     assert.equal(await page.getAttribute('#loop', 'aria-pressed'), 'true', 'Loop toggles on');
     await page.click('#loop');
 
+    // 2b. Kinetic Gallery (New Option 3) live Quick Beat Sheet & optical rack-focus
+    const kgInit = await page.evaluate(() => {
+      const img = document.getElementById('galleryLightwellImg');
+      return {
+        hasGalleryClass: document.body.classList.contains('studio-gallery'),
+        lightwellLoaded: Boolean(img && img.complete && img.naturalWidth > 0),
+        softWhilePaused: Boolean(img && img.classList.contains('is-soft')),
+      };
+    });
+    assert.equal(kgInit.hasGalleryClass, true, 'Kinetic Gallery active on body');
+    assert.equal(kgInit.lightwellLoaded, true, 'Sunlit stone light-well image loaded');
+    assert.equal(kgInit.softWhilePaused, true, 'Optical rack-focus softens light-well while paused');
+    await page.uncheck('#galleryRackFocus');
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('galleryLightwellImg')).filter === 'none', { timeout: 3000 });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('galleryLightwellImg')).filter), 'none', 'Unchecking rack-focus resets filter to none');
+    await page.check('#galleryRackFocus');
+    await page.selectOption('#gallerySheetCam', 'eye_push');
+    assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[window.HMStudio.selectedIndex]?.camera?.preset), 'eye_push', 'Gallery sheet camera framing syncs to HMStudio');
+    await page.click('#gallerySheetFx label:has-text("Hitstop")');
+    await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => window.HMStudio.project.show.atoms[window.HMStudio.selectedIndex]?.fx_hooks?.[0]?.type), 'hitstop_2f', 'Gallery sheet strike accent syncs to HMStudio');
+    await page.click('#gallerySheetFx label:has-text("Clean")');
+    await page.selectOption('#gallerySheetCam', 'static_hold');
+    await page.click('#studioPreviewBeatList .studio-beat-chip:nth-child(1)');
+    await page.waitForTimeout(80);
+
     // 3. Media view end-to-end: plate search, BG running preset, FG prop + pass-by + parallax, modal dialogs
     await page.click('label[for="shellFocusMedia"]');
     await page.waitForTimeout(180);
