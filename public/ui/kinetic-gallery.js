@@ -177,11 +177,14 @@
       durInput.disabled = !hasClip;
       camSelect.disabled = !hasClip;
       capInput.disabled = !hasClip;
+      playBtn.disabled = !hasClip;
       fxSeg.querySelectorAll('input').forEach((inp) => { inp.disabled = !hasClip; });
 
+      const subEl = sheet.querySelector('.gallery-sheet-sub');
       if (cur) {
         const dur = Math.max(0.1, Number(cur.duration_s) || 0.5);
         titleEl.textContent = cur.label || cur.id || `Beat ${idx + 1}`;
+        if (subEl) subEl.textContent = 'Adjust hold timing, camera framing, strike accent, or caption for the active beat. Drag inside the aperture to scrub.';
         durVal.textContent = `${dur.toFixed(2)} s`;
         durInput.setAttribute('aria-valuetext', `${dur.toFixed(2)} seconds`);
         if (document.activeElement !== durInput) {
@@ -202,8 +205,11 @@
         }
       } else {
         titleEl.textContent = 'No beat selected';
+        if (subEl) subEl.textContent = 'Import images or open an AI Motion HTML to start editing beats.';
         durVal.textContent = '0.00 s';
+        durInput.value = '0.2';
         durInput.setAttribute('aria-valuetext', '0.00 seconds');
+        fxSeg.querySelectorAll('input').forEach((i) => { i.checked = false; });
         if (document.activeElement !== capInput) capInput.value = '';
       }
 

@@ -554,11 +554,11 @@
     };
 
     var origOpenProject = S.openProject;
-    S.openProject = function openProjectWithCostumeLock(source) {
+    S.openProject = function openProjectWithCostumeLock(source, opts) {
       var wrapped = (source && typeof source.then === 'function')
         ? source.then(prepareIncomingProject)
         : Promise.resolve(source).then(prepareIncomingProject);
-      return origOpenProject(wrapped);
+      return origOpenProject(wrapped, opts);
     };
 
     var origOpenRefB = S.openReferenceB;

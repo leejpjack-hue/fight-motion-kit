@@ -1048,14 +1048,53 @@ button:not(:disabled):active{transform:translateY(1px)}
 .gesture-radial-menu button:hover,.gesture-radial-menu button:focus-visible{border-color:var(--shell-accent);background:var(--shell-accent-dim);color:var(--shell-accent)}
 
 /* Mobile topbar project popover & collapsible advanced exports */
-.mobile-project-menu-btn{display:none}
-.mobile-project-menu{padding:8px;border-radius:12px;border:1.5px solid var(--shell-line);background:var(--shell-bar);color:var(--shell-text);box-shadow:0 18px 40px rgba(0,0,0,.28);display:grid;gap:6px;min-width:210px;max-width:calc(100vw - 24px)}
+.mobile-project-menu-btn{display:none;anchor-name:--mobile-project-menu-btn}
+.mobile-project-menu{position:fixed;inset:auto 12px auto auto;top:calc(var(--shell-bar-h, 52px) + 6px);margin:0;padding:8px;border-radius:12px;border:1.5px solid var(--shell-line);background:var(--shell-raised,var(--shell-bar));color:var(--shell-text);box-shadow:0 18px 40px rgba(0,0,0,.22);display:grid;gap:6px;min-width:228px;max-width:calc(100vw - 24px);z-index:40}
 .mobile-project-menu[popover]:not(:popover-open){display:none}
 .mobile-project-menu[hidden]{display:none!important}
-@supports (position-area: block-end){
-  .mobile-project-menu[popover]{inset:auto;margin:6px 0 0;position-area:block-end span-inline-start;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}
+@supports (anchor-name: --a) and (position-area: block-end){
+  .mobile-project-menu[popover]{position-anchor:--mobile-project-menu-btn;inset:auto;margin:6px 0 0;position-area:block-end span-inline-start;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}
 }
 .mobile-project-menu button{min-height:44px;padding:8px 12px;border-radius:8px;text-align:left;font-size:13.5px;font-weight:600}
+
+/* Split Prev/Next beat pad inside 3x4 Quick Pad */
+.gpad-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.gpad-split .gpad-btn{padding:6px 2px;min-width:0}
+.gpad-split .gpad-main{font-size:11.5px}
+
+/* Active replace-plate banner in Media */
+.replace-plate-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--shell-accent) 14%,var(--shell-raised));border:1.5px solid var(--shell-accent);color:var(--shell-text);font-size:12.5px;font-weight:600;position:sticky;top:0;z-index:8;margin-bottom:8px}
+.replace-plate-banner[hidden]{display:none!important}
+.replace-plate-banner button{min-height:36px;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:650;flex-shrink:0}
+
+/* Missing-asset placeholder tiles (no native broken-image icons) */
+.media-missing-placeholder,
+.studio-beat-missing-thumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-height:60px;padding:6px;border-radius:6px;background:color-mix(in srgb,var(--warn,#9A4A06) 10%,var(--shell-raised,#fff));border:1px dashed var(--warn-line,rgba(154,74,6,.4));color:var(--warn-ink,#6B3404);font-size:11px;font-weight:650;text-align:center}
+.media-missing-placeholder small{font-size:10px;font-weight:500;opacity:.85}
+.studio-beat-missing-thumb{min-height:52px;font-size:10.5px}
+
+/* Preview Import Banner (mirrors errors, missing files, Auto-match & Normalize AI pacing right on Preview) */
+.studio-import-banner{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--shell-accent);background:color-mix(in srgb,var(--shell-accent) 9%,var(--shell-raised,#fff));color:var(--shell-text);margin-bottom:8px;order:0}
+.studio-import-banner[hidden]{display:none!important}
+.studio-import-banner[data-status="error"]{border-color:var(--shell-danger,#B92618);background:color-mix(in srgb,var(--shell-danger,#B92618) 9%,var(--shell-raised,#fff))}
+.studio-import-banner[data-status="partial"]{border-color:var(--warn,#9A4A06);background:color-mix(in srgb,var(--warn,#9A4A06) 9%,var(--shell-raised,#fff))}
+.studio-import-banner-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.studio-import-banner-text{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;line-height:1.35}
+.studio-import-banner-text strong{font-size:13px;font-weight:700}
+.studio-import-banner-text span{color:var(--shell-muted);overflow-wrap:anywhere}
+.studio-import-banner-close{min-width:36px;min-height:36px;padding:0;border-radius:8px;font-size:18px;line-height:1;flex-shrink:0}
+.studio-import-banner-actions{display:flex;flex-wrap:wrap;gap:6px}
+.studio-import-banner-actions button{min-height:38px;padding:6px 11px;border-radius:8px;font-size:12px;font-weight:650}
+
+/* Live Toast notification pill (visible on mobile where footer is below scroll) */
+.studio-toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,8px);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(440px,calc(100vw - 24px));padding:9px 10px 9px 14px;border-radius:11px;border:1.5px solid var(--shell-line);background:#0E2922;color:#F4F7F6;font-size:12.5px;font-weight:600;line-height:1.35;box-shadow:0 14px 32px rgba(14,41,34,.28);opacity:0;pointer-events:auto}
+.studio-toast[hidden]{display:none!important}
+.studio-toast.is-visible{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:no-preference){.studio-toast{transition:opacity 160ms ease,transform 160ms ease}}
+.studio-toast[data-kind="error"]{background:#8A1C12;border-color:#F5B7B1;color:#FFFFFF}
+body.studio-gallery .studio-toast button{min-width:34px;min-height:34px;padding:0;border-radius:7px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#FFFFFF;font-size:16px;line-height:1;flex-shrink:0}
+body.studio-gallery .studio-toast button:hover{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.55);color:#FFFFFF}
+@media(min-width:901px){.studio-toast[data-kind="info"]{display:none}}
 
 .export-advanced-wrap,.export-advanced-body{display:contents}
 .export-advanced-head{display:none;align-items:center;justify-content:space-between;gap:8px}
@@ -1067,7 +1106,21 @@ button:not(:disabled):active{transform:translateY(1px)}
   .gpad-hint-kbd{display:none}
   .gpad-hint-touch{display:inline}
   .workspace:has(#shellFocusPreview:checked) #gesturePadHud{display:flex;order:1;margin-bottom:6px}
-  .workspace:has(#shellFocusPreview:checked) #abContainer{order:2;position:sticky;top:0;z-index:15;padding:2px 0 4px;background:var(--shell-bg)}
+  .workspace:has(#shellFocusPreview:checked) #abContainer{order:2;position:sticky;top:0;z-index:15;padding:4px 0 8px;background:var(--shell-bg,#E9EDF0);box-shadow:0 8px 14px -10px rgba(14,41,34,.22)}
+  .workspace:has(#shellFocusPreview:checked) #studioImportBanner{order:0;margin-bottom:6px}
+  .workspace:has(#shellFocusPreview:checked) main.stage-well[data-empty="true"] #abContainer{position:static;box-shadow:none}
+  .workspace:has(#shellFocusPreview:checked) main.stage-well[data-empty="true"] #studioStageScrubRow,
+  .workspace:has(#shellFocusPreview:checked) main.stage-well[data-empty="true"] .transport,
+  .workspace:has(#shellFocusPreview:checked) main.stage-well[data-empty="true"] #studioPreviewDeck,
+  .workspace:has(#shellFocusPreview:checked) main.stage-well[data-empty="true"] #studioPreviewCompare{display:none}
+  #paneA .stage-surround:has(#emptyStage:not([hidden])){aspect-ratio:auto;min-height:248px}
+  #paneA .stage-surround:has(#emptyStage:not([hidden])) #stage{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+  #paneA .stage-surround:has(#emptyStage:not([hidden])) #emptyStage{position:relative;inset:auto;padding:18px 16px;min-height:248px;gap:10px}
+  #paneA .stage-surround:has(#emptyStage:not([hidden])) .empty-stage-actions{width:100%;gap:8px}
+  #paneA .stage-surround:has(#emptyStage:not([hidden])) .empty-stage-actions button{min-height:44px;width:100%}
+  .studio-toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .app-footer #helpOpen{display:none}
+  .timeline-actions #timelineJsonOpen{display:none}
   .workspace:has(#shellFocusPreview:checked) #gestureBeatEdge{display:flex;order:3}
   .workspace:has(#shellFocusPreview:checked) #mobilePreviewModeBar{display:grid;order:3;margin:4px 0 6px}
   .workspace:has(#shellFocusPreview:checked) #gesturePadDeck{display:grid;order:4}
@@ -1097,6 +1150,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 @media(hover:none),(pointer:coarse){
   .gpad-hint-kbd{display:none}
   .gpad-hint-touch{display:inline}
+  .app-footer #helpOpen{display:none}
 }
 
 /* === HM-KINETIC-GALLERY: New Option 3 Production Studio Redesign === */
@@ -1399,23 +1453,25 @@ body.studio-gallery .workspace:not(:has(#shellFocusPreview:checked)) #galleryQui
     padding:14px clamp(20px,3.2vw,42px) 28px;
   }
   body.studio-gallery .workspace:has(#shellFocusPreview:checked) main.stage-well>*{max-width:none;width:100%}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #abContainer{grid-column:1;grid-row:1;order:0}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #studioImportBanner{grid-column:1 / -1;grid-row:1;order:0;margin-bottom:4px}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #abContainer{grid-column:1;grid-row:2;order:0}
   body.studio-gallery .workspace:has(#shellFocusPreview:checked) #abContainer[data-ab="false"] #paneA{max-width:none;margin:0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #studioStageScrubRow{grid-column:1;grid-row:2;order:0;padding:2px 0 0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) .transport{grid-column:1;grid-row:3;order:0;padding:2px 0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) .preview-heading{grid-column:1;grid-row:4;order:0;margin:0;gap:6px}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #studioStageScrubRow{grid-column:1;grid-row:3;order:0;padding:2px 0 0}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) .transport{grid-column:1;grid-row:4;order:0;padding:2px 0}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) .preview-heading{grid-column:1;grid-row:5;order:0;margin:0;gap:6px}
   body.studio-gallery .workspace:has(#shellFocusPreview:checked) .preview-heading .eyebrow{display:none}
   body.studio-gallery .workspace:has(#shellFocusPreview:checked) .preview-heading h2{font-size:15px;margin:0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #durationLiteracy{grid-column:1;grid-row:5;order:0;margin:0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #seekPreviewWarnBanner{grid-column:1;grid-row:6;order:0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #gesturePadDeck[data-desktop-open="true"]{grid-column:1;grid-row:7;order:0}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #galleryQuickSheet{grid-column:2;grid-row:1 / span 7;position:static;padding:16px 18px;gap:10px}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #studioPreviewDeck{grid-column:1 / -1;order:0;margin-top:8px;padding-top:12px;border-top-color:rgba(14,41,34,.16)}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #durationLiteracy{grid-column:1;grid-row:6;order:0;margin:0}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #seekPreviewWarnBanner{grid-column:1;grid-row:7;order:0}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #gesturePadDeck[data-desktop-open="true"]{grid-column:1;grid-row:8;order:0}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #galleryQuickSheet{grid-column:2;grid-row:2 / span 7;position:static;padding:16px 18px;gap:10px}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #galleryQuickSheet[data-empty="true"]{opacity:.78}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked) #studioPreviewDeck{grid-column:1 / -1;grid-row:9;order:0;margin-top:8px;padding-top:12px;border-top-color:rgba(14,41,34,.16)}
   body.studio-gallery .workspace:has(#shellFocusPreview:checked) .studio-beats-card{padding:10px 14px;gap:8px}
 
   /* When A/B compare is active, let side-by-side panes span full gallery width cleanly */
   body.studio-gallery .workspace:has(#shellFocusPreview:checked):has(#abContainer[data-ab="true"]) #abContainer{grid-column:1 / -1}
-  body.studio-gallery .workspace:has(#shellFocusPreview:checked):has(#abContainer[data-ab="true"]) #galleryQuickSheet{grid-column:2;grid-row:2 / span 6;position:static}
+  body.studio-gallery .workspace:has(#shellFocusPreview:checked):has(#abContainer[data-ab="true"]) #galleryQuickSheet{grid-column:2;grid-row:3 / span 6;position:static}
 }
 
 /* Mobile (<= 900px): Sunlit light-well + Sticky Stage + Unified 2-Mode Editor + Crisp Opaque Surfaces */
@@ -1443,17 +1499,18 @@ body.studio-gallery .workspace:not(:has(#shellFocusPreview:checked)) #galleryQui
   /* Plates-first Media ordering on mobile so users see their plate grid before collapsed BG/FG drawers */
   aside.library{display:flex;flex-direction:column}
   aside.library>.panel-heading{order:1}
-  aside.library>#libraryFilterBar{order:2}
-  aside.library>#importImages{order:3}
-  aside.library>#importReceipt{order:4}
-  aside.library>#parityPickerNote{order:5}
-  aside.library>#libraryToolbar{order:6}
-  aside.library>#mediaGrid{order:7}
+  aside.library>#replacePlateBanner{order:2}
+  aside.library>#libraryFilterBar{order:3}
+  aside.library>#importImages{order:4}
+  aside.library>#importReceipt{order:5}
+  aside.library>#parityPickerNote{order:6}
+  aside.library>#libraryToolbar{order:7}
+  aside.library>#mediaGrid{order:8}
   aside.library>#importProjectImages,
-  aside.library>#importStrip{order:8}
-  aside.library>#backgroundPanel{order:9}
-  aside.library>#foregroundPanel{order:10}
-  aside.library>.library-bottom{order:11}
+  aside.library>#importStrip{order:9}
+  aside.library>#backgroundPanel{order:10}
+  aside.library>#foregroundPanel{order:11}
+  aside.library>.library-bottom{order:12}
 }
 
 /* Narrow phones & small tablets (<= 768px): Bottom-sheet Export with simplified primary choices */
@@ -1524,6 +1581,7 @@ body.studio-gallery .workspace:not(:has(#shellFocusPreview:checked)) #galleryQui
 
   /* Dock Beat Quick Actions popover cleanly above bottom rail on narrow phones (zero right-edge clipping) */
   .gesture-radial-menu[popover]:popover-open{position:fixed;inset:auto 12px calc(70px + env(safe-area-inset-bottom,0px)) 12px;margin:0;width:auto;max-width:calc(100vw - 24px);position-area:none}
+  .studio-import-banner-actions button,.studio-import-banner-close,.replace-plate-banner button{min-height:44px}
 }
 
 @media(prefers-reduced-motion:reduce){

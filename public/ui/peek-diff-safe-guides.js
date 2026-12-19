@@ -556,13 +556,13 @@
       root.HMStripAdapter.assertNotRootMotion(p);
       return origLoad.call(S, p);
     };
-    S.openProject = function (source) {
+    S.openProject = function (source, opts) {
       if (S.pendingCommit) throw new Error('Wait for the strip import transaction to finish.');
       var guarded = Promise.resolve(source).then(function (p) {
         root.HMStripAdapter.assertNotRootMotion(p);
         return p;
       });
-      return origOpenProject.call(S, guarded);
+      return origOpenProject.call(S, guarded, opts);
     };
     S.loadB = function (nextProject, kind, valueKey) {
       root.HMStripAdapter.assertNotRootMotion(nextProject);

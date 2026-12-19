@@ -596,7 +596,7 @@
       if (!model.fgBars.length) {
         const empty = document.createElement('div');
         empty.className = 'track-empty-hint';
-        empty.textContent = 'No foreground props — click + to place one independently from character clips';
+        empty.textContent = 'No props yet — tap + to add';
         fgLane.append(empty);
       } else {
         for (const barItem of model.fgBars) {

@@ -544,11 +544,20 @@
             const isMissing = realBtn?.dataset?.missingAsset === 'true';
             if (isMissing) btn.dataset.missingAsset = 'true';
             btn.innerHTML = [
-              thumbSrc ? `<img src="${thumbSrc}" alt="">` : '',
+              isMissing
+                ? '<span class="studio-beat-missing-thumb" aria-label="Missing image">Missing</span>'
+                : (thumbSrc ? `<img src="${thumbSrc}" alt="">` : ''),
               `<span class="studio-beat-num">${String(i + 1).padStart(2, '0')}</span>`,
               `<span class="studio-beat-name"></span>`,
               `<span class="studio-beat-dur">${(Number(a.duration_s) || 0).toFixed(2)}s</span>`
             ].join('');
+            const beatImg = btn.querySelector('img');
+            if (beatImg) {
+              beatImg.onerror = () => {
+                btn.dataset.missingAsset = 'true';
+                beatImg.replaceWith(Object.assign(document.createElement('span'), { className: 'studio-beat-missing-thumb', textContent: 'Missing' }));
+              };
+            }
             btn.querySelector('.studio-beat-name').textContent = a.label || a.id || ('Beat ' + (i + 1));
             btn.addEventListener('click', () => {
               const target = $('timelineClips')?.querySelector(`.timeline-clip[data-index="${i}"]`);
@@ -709,12 +718,24 @@
       }
     });
 
-    // Track manual focus radio changes
+    // Track manual focus radio changes & auto-scroll active clip when entering Timeline
     document.querySelectorAll('.shell-focus-input').forEach(input => {
       input.addEventListener('change', () => {
-        if (input.checked) autoMobileFocus = false;
+        if (!input.checked) return;
+        autoMobileFocus = false;
+        if (input.value === 'timeline') {
+          requestAnimationFrame(() => {
+            document.querySelector('.timeline-clip.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+          });
+        }
       });
     });
+
+    // Replace mouse-only reorder hint on coarse-pointer touch screens
+    if (window.matchMedia?.('(pointer: coarse)').matches) {
+      const hintSpan = document.querySelector('.timeline-footer > span');
+      if (hintSpan) hintSpan.innerHTML = '<i></i> Use ← Move / Move → to reorder <span class="dot">·</span> Tap a clip to edit';
+    }
   }
 
   function syncViewportMode() {
@@ -775,7 +796,7 @@
     }
 
     const items = [
-      { id: 'mobileMenuOpen', label: 'Open project…', fn: () => $('openProject')?.click() },
+      { id: 'mobileMenuOpen', label: 'Open AI HTML / Project…', fn: () => $('openProject')?.click() },
       { id: 'mobileMenuSave', label: '↓ Save project', fn: () => $('saveProject')?.click() },
       { id: 'mobileMenuImport', label: '+ Import images', fn: () => { switchView('media'); $('importImages')?.click(); } },
       { id: 'mobileMenuTemplates', label: 'Templates', fn: () => $('openTemplates')?.click() },
@@ -839,11 +860,204 @@
     document.querySelectorAll('.section-filter-bar, #studioPreviewBeatList').forEach(attach);
   }
 
+  function mountPreviewImportBanner() {
+    const stageWell = document.querySelector('main.stage-well');
+    if (!stageWell || $('studioImportBanner')) return;
+
+    const banner = document.createElement('section');
+    banner.id = 'studioImportBanner';
+    banner.className = 'studio-import-banner';
+    banner.setAttribute('aria-label', 'Import status');
+    banner.hidden = true;
+    const anchor = $('gesturePadHud') || $('abContainer');
+    if (anchor && anchor.parentElement === stageWell) anchor.insertAdjacentElement('beforebegin', banner);
+    else stageWell.prepend(banner);
+
+    const renderBanner = (receipt) => {
+      if (!receipt) {
+        banner.hidden = true;
+        banner.replaceChildren();
+        return;
+      }
+      const hasError = receipt.status === 'error';
+      const hasPartial = receipt.status === 'partial' || Boolean(receipt.relinkable && receipt.missing?.length);
+      const hasAutoMatch = Boolean(receipt.suggestedMatches?.length);
+      const hasNormalize = Boolean(receipt.canNormalizePacing);
+      const hasAddable = Boolean(receipt.addableMediaIds?.length);
+      if (!hasError && !hasPartial && !hasAutoMatch && !hasNormalize && !hasAddable) {
+        banner.hidden = true;
+        banner.replaceChildren();
+        return;
+      }
+
+      banner.hidden = false;
+      banner.dataset.status = receipt.status || 'ok';
+      banner.setAttribute('role', hasError ? 'alert' : 'status');
+      banner.setAttribute('aria-live', hasError ? 'assertive' : 'polite');
+      banner.replaceChildren();
+
+      const head = document.createElement('div');
+      head.className = 'studio-import-banner-head';
+      const textWrap = document.createElement('div');
+      textWrap.className = 'studio-import-banner-text';
+      const title = document.createElement('strong');
+      const detail = document.createElement('span');
+      if (hasError) {
+        title.textContent = `${receipt.action || 'Import'} failed`;
+        detail.textContent = (receipt.missing && receipt.missing[0]) || 'File could not be imported. Existing project preserved.';
+      } else if (hasAutoMatch) {
+        title.textContent = `${receipt.suggestedMatches.length} image match${receipt.suggestedMatches.length === 1 ? '' : 'es'} ready`;
+        detail.textContent = `${receipt.missing?.length || 0} missing image${(receipt.missing?.length || 0) === 1 ? '' : 's'} remaining.`;
+      } else if (hasPartial) {
+        const missN = receipt.missing?.length || 0;
+        title.textContent = `Opened with ${missN} missing image${missN === 1 ? '' : 's'}`;
+        detail.textContent = hasNormalize
+          ? 'Relink missing plates or normalize AI pacing.'
+          : 'Relink missing plates before exporting video.';
+      } else if (hasNormalize) {
+        title.textContent = 'AI pacing can be normalized';
+        detail.textContent = 'Standardize long or uneven clip durations in one tap.';
+      } else if (hasAddable) {
+        const n = receipt.addableMediaIds.length;
+        title.textContent = `Imported ${n} image${n === 1 ? '' : 's'} to Media`;
+        detail.textContent = 'Want to append them as beats on your timeline?';
+      }
+      textWrap.append(title, detail);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.id = 'studioImportBannerDismiss';
+      closeBtn.className = 'studio-import-banner-close';
+      closeBtn.setAttribute('aria-label', 'Dismiss import banner');
+      closeBtn.textContent = '×';
+      closeBtn.addEventListener('click', () => {
+        banner.hidden = true;
+      });
+      head.append(textWrap, closeBtn);
+
+      const actions = document.createElement('div');
+      actions.className = 'studio-import-banner-actions';
+      const addBtn = (id, label, kind, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.id = id;
+        if (kind) b.className = kind;
+        b.textContent = label;
+        b.addEventListener('click', fn);
+        actions.appendChild(b);
+      };
+
+      if (hasAddable) {
+        const n = receipt.addableMediaIds.length;
+        addBtn('studioBannerAddTimeline', `Add ${n} clip${n === 1 ? '' : 's'} to timeline`, 'primary', () => {
+          document.dispatchEvent(new CustomEvent('hm:receipt-add-to-timeline', { detail: receipt.addableMediaIds }));
+        });
+      }
+      if (hasAutoMatch) {
+        const n = receipt.suggestedMatches.length;
+        addBtn('studioBannerAutoMatch', `Auto-match ${n}`, 'primary', () => {
+          document.dispatchEvent(new CustomEvent('hm:receipt-automatch', { detail: receipt.suggestedMatches }));
+        });
+      }
+      if (hasPartial && receipt.relinkable) {
+        addBtn('studioBannerRelink', 'Relink missing…', hasAutoMatch ? '' : 'primary', () => {
+          $('relinkAssetsInput')?.click();
+        });
+      }
+      if (hasNormalize) {
+        addBtn('studioBannerNormalize', 'Normalize AI pacing', (!hasPartial && !hasAutoMatch) ? 'primary' : '', () => {
+          document.dispatchEvent(new CustomEvent('hm:receipt-normalize-pacing'));
+        });
+      }
+      if (hasError && receipt.formatHint) {
+        addBtn('studioBannerCopyHint', 'Copy AI HTML format hint', 'primary', () => {
+          const realHintBtn = $('importReceiptCopyHint');
+          if (realHintBtn) {
+            realHintBtn.click();
+            S.status?.('Copied AI HTML format hint.');
+          } else if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(receipt.formatHint).then(() => S.status?.('Copied AI HTML format hint.')).catch(() => {});
+          }
+        });
+      }
+      addBtn('studioBannerDetails', 'Details', '', () => {
+        switchView('media');
+        $('importReceipt')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+
+      banner.append(head, actions);
+    };
+
+    document.addEventListener('hm:importreceipt', (ev) => renderBanner(ev.detail || null));
+    if (window.HMImportReceipt?.current) renderBanner(window.HMImportReceipt.current());
+  }
+
+  function mountLiveToast() {
+    if ($('studioToast')) return;
+    const toast = document.createElement('div');
+    toast.id = 'studioToast';
+    toast.className = 'studio-toast';
+    toast.hidden = true;
+    const textEl = document.createElement('span');
+    textEl.id = 'studioToastText';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.id = 'studioToastClose';
+    closeBtn.setAttribute('aria-label', 'Dismiss notification');
+    closeBtn.textContent = '×';
+    toast.append(textEl, closeBtn);
+    document.body.appendChild(toast);
+
+    let timer = 0;
+    const hide = () => {
+      clearTimeout(timer);
+      toast.hidden = true;
+      toast.classList.remove('is-visible');
+    };
+    closeBtn.addEventListener('click', hide);
+    toast.addEventListener('pointerenter', () => clearTimeout(timer));
+
+    const SILENT_PREFIXES = /^(Ready\b|Opening\b|Loading\b|Blank project\b)/i;
+    let lastBannerShownAt = 0;
+    document.addEventListener('hm:importreceipt', (ev) => {
+      const banner = $('studioImportBanner');
+      if (ev?.detail && banner && !banner.hidden) {
+        lastBannerShownAt = Date.now();
+        hide();
+      }
+    });
+    window.addEventListener('hm:status', (ev) => {
+      const msg = String(ev?.detail?.text || '').trim();
+      const bad = Boolean(ev?.detail?.bad);
+      if (!msg) return;
+      if (!bad && SILENT_PREFIXES.test(msg)) return;
+      // Avoid duplicating an import error/relink notice already shown in #studioImportBanner on Preview
+      const onPreview = Boolean($('shellFocusPreview')?.checked);
+      const bannerEl = $('studioImportBanner');
+      if (onPreview && bannerEl && !bannerEl.hidden && (Date.now() - lastBannerShownAt) < 1200) {
+        return;
+      }
+      clearTimeout(timer);
+      textEl.textContent = msg;
+      toast.dataset.kind = bad ? 'error' : 'info';
+      toast.setAttribute('role', bad ? 'alert' : 'status');
+      toast.setAttribute('aria-live', bad ? 'assertive' : 'polite');
+      toast.hidden = false;
+      requestAnimationFrame(() => toast.classList.add('is-visible'));
+      // Persist errors until dismissed (modern-web-guidance); auto-dismiss info notices
+      if (!bad) {
+        timer = setTimeout(hide, 3400);
+      }
+    });
+  }
+
   mountDrawers();
   mountFilterBars();
   mountMobileProjectMenu();
   mountMobileStageScrub();
   mountStudioPreviewDeck();
+  mountPreviewImportBanner();
+  mountLiveToast();
   mountQaShortcutsCard();
   mountScrollFadeHints();
   syncLintAutoDisclosure();

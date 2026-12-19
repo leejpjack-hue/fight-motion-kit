@@ -531,7 +531,9 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
       const stageR = document.getElementById('stage').getBoundingClientRect();
       const deckR = document.getElementById('gesturePadDeck').getBoundingClientRect();
       const railR = document.querySelector('nav.shell-rail').getBoundingClientRect();
+      const slots = [...document.querySelectorAll('#gesturePadDeck > *')];
       return {
+        slotCount: slots.length,
         padCount: pads.length,
         minPadH: Math.min(...pads.map((p) => Math.round(p.getBoundingClientRect().height))),
         hudAboveStage: hudR.bottom <= stageR.top + 16,
@@ -539,7 +541,8 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
         deckAboveFold: deckR.bottom <= railR.top + 8,
       };
     });
-    assert.equal(gpadInfo.padCount, 12, 'Mobile Gesture Pad has 12 symmetrical thumb pads');
+    assert.equal(gpadInfo.slotCount, 12, 'Mobile Gesture Pad has 12 symmetrical 3x4 grid slots');
+    assert.equal(gpadInfo.padCount, 13, 'Mobile Gesture Pad includes split Prev/Next beat buttons (13 buttons across 12 slots)');
     assert.ok(gpadInfo.minPadH >= 44, `All mobile Gesture Pad buttons >=44px (min=${gpadInfo.minPadH})`);
     assert.equal(gpadInfo.hudAboveStage, true, 'Gesture HUD sits cleanly above stage');
     assert.equal(gpadInfo.deckBelowStage, true, 'Gesture Pad sits cleanly below stage');
@@ -651,7 +654,76 @@ async function assertA11yInvariants(page, label, { isMobile = false } = {}) {
     await snap(page, 'e2e-m-export.png');
     await page.keyboard.press('Escape');
 
-    assert.deepEqual(runtimeErrors, [], 'Zero console/page errors: ' + runtimeErrors.join('; '));
+    // Issue #310 Scenario 1 + Scenario 2 phone checks at 360px
+    // 1) Blank project has 0 leaked plates, non-parity picker, and zero clipping on #emptyStage at 360px
+    await page.click('#mobileProjectMenuBtn');
+    await page.waitForTimeout(100);
+    assert.match(await page.textContent('#mobileMenuOpen'), /Open AI HTML/, 'Mobile project menu labels AI HTML clearly');
+    await page.click('#mobileMenuBlank');
+    await page.waitForFunction(() => window.HMStudio.show.atoms.length === 0 && window.HMStudio.project.media.length === 0);
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => window.HMStudio.parity), false, 'Blank project is non-parity so Media library stays open');
+    const empty360 = await page.evaluate(() => {
+      const sr = document.querySelector('#paneA .stage-surround').getBoundingClientRect();
+      return [...document.querySelectorAll('#emptyStage button')].every((b) => {
+        const r = b.getBoundingClientRect();
+        return r.top >= sr.top - 2 && r.bottom <= sr.bottom + 2;
+      });
+    });
+    assert.equal(empty360, true, '#emptyStage buttons fit cleanly inside stage without clipping on 360px phone');
+
+    // 2) Unsupported AI HTML surfaces visible alert banner + format hint directly on Preview
+    await page.setInputFiles('#projectInput', {
+      name: 'unsupported-ai.html',
+      mimeType: 'text/html',
+      buffer: Buffer.from('<!doctype html><html><body><svg viewBox="0 0 100 100"></svg></body></html>'),
+    });
+    await page.waitForFunction(() => !document.getElementById('studioImportBanner').hidden);
+    assert.equal(await page.getAttribute('#studioImportBanner', 'role'), 'alert', 'Import failure banner uses role=alert on Preview');
+    assert.equal(await page.locator('#studioBannerCopyHint').isVisible(), true, 'Copy AI HTML format hint is directly reachable on Preview');
+    await page.click('#studioImportBannerDismiss');
+
+    // 3) Mixed raw AI HTML preserves title, beat labels, auto-snapshots B ref, hides broken onion ghost, and shows Preview relink banner
+    assert.deepEqual(runtimeErrors, [], 'Zero console/page errors prior to intentional missing-asset probe: ' + runtimeErrors.join('; '));
+    const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7Z0ioAAAAASUVORK5CYII=';
+    await page.setInputFiles('#projectInput', {
+      name: 'ai-rooftop.html',
+      mimeType: 'text/html',
+      buffer: Buffer.from(`<!doctype html><html><head><title>AI Rooftop Exchange</title></head><body><figure><img src="${tinyPng}" alt="Opening Guard"></figure><figure><img src="plates/P06.png" alt="Counter Kick"></figure></body></html>`),
+    });
+    await page.waitForFunction(() => window.HMStudio.show.title === 'AI Rooftop Exchange');
+    await page.waitForTimeout(250);
+    const ai360 = await page.evaluate(() => ({
+      labels: window.HMStudio.show.atoms.map((a) => a.label),
+      bRef: document.getElementById('abSource')?.value,
+      bOpt: document.querySelector('#abCustomGroup option[value="snapshot:current"]')?.textContent || '',
+      bannerVisible: !document.getElementById('studioImportBanner').hidden,
+      relinkVisible: !document.getElementById('studioBannerRelink')?.hidden,
+      onionNextHidden: document.getElementById('onionNext').hidden,
+      prevBeatVisible: Boolean(document.getElementById('gesturePrevBeat')),
+    }));
+    assert.deepEqual(ai360.labels, ['Opening Guard', 'Counter Kick']);
+    assert.equal(ai360.bRef, 'snapshot:current', 'AI import auto-snapshots original AI draft into B ref');
+    assert.match(ai360.bOpt, /Original AI import/, 'B ref option clearly labels Original AI import');
+    assert.equal(ai360.bannerVisible && ai360.relinkVisible, true, 'Preview import banner exposes Relink missing action');
+    assert.equal(ai360.onionNextHidden, true, 'Missing adjacent beat never leaks broken image icon into onion skin');
+    assert.equal(ai360.prevBeatVisible, true, 'Quick Pad includes Prev Beat button alongside Next Beat');
+
+    // 4) Touch beat reorder works via Timeline Move -> button
+    await page.click('label[for="shellFocusTimeline"]');
+    await page.waitForTimeout(200);
+    await page.click('.timeline-clip[data-index="0"]');
+    await page.waitForTimeout(100);
+    await page.click('#moveClipRight');
+    await page.waitForTimeout(150);
+    assert.deepEqual(
+      await page.evaluate(() => window.HMStudio.show.atoms.map((a) => a.label)),
+      ['Counter Kick', 'Opening Guard'],
+      'Timeline Move -> reorders beats on touch viewports'
+    );
+
+    const unexpectedErrors = runtimeErrors.filter((msg) => !/404 \(Not Found\)/.test(msg));
+    assert.deepEqual(unexpectedErrors, [], 'Zero unexpected console/page errors: ' + unexpectedErrors.join('; '));
     console.log('PASS: HM Studio full desktop + mobile end-to-end & modern-web-guidance audit suite');
   } finally {
     await browser.close();

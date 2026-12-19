@@ -189,6 +189,8 @@
     const menuItems = [
       { id: 'gestureActSplit', label: 'Split beat', fn: () => { $('splitClip')?.click(); flash('Split beat'); } },
       { id: 'gestureActDup', label: 'Duplicate', fn: () => { $('duplicate')?.click(); flash('Duplicated beat'); } },
+      { id: 'gestureActMoveLeft', label: '← Move earlier', fn: () => { if (S.moveClip?.(-1)) flash('Moved earlier'); } },
+      { id: 'gestureActMoveRight', label: 'Move later →', fn: () => { if (S.moveClip?.(1)) flash('Moved later'); } },
       { id: 'gestureActReplace', label: 'Replace plate', fn: () => { $('replaceImage')?.click(); } },
       { id: 'gestureActNextCam', label: 'Next cam', fn: () => cycleCamera() },
       { id: 'gestureActUndo', label: 'Undo', fn: () => { S.restore?.(-1); flash('Undid edit'); } },
@@ -454,11 +456,32 @@
       ariaLabel: 'Lengthen current clip by 0.1 seconds',
       onClick: () => { $('longer')?.click(); flash('Longer +0.10s'); },
     });
+    const beatNavSplit = document.createElement('div');
+    beatNavSplit.className = 'gpad-split';
+    beatNavSplit.setAttribute('role', 'group');
+    beatNavSplit.setAttribute('aria-label', 'Switch beat');
+
+    const prevBeatPad = makePad({
+      id: 'gesturePrevBeat',
+      kbdHint: '←',
+      touchHint: 'BEAT',
+      main: '‹ Prev',
+      ariaLabel: 'Jump to previous beat',
+      onClick: () => {
+        const atoms = S.show?.atoms || [];
+        if (!atoms.length) return;
+        const cur = currentTargetIndex();
+        const prevIdx = (cur - 1 + atoms.length) % atoms.length;
+        const clipBtn = $('timelineClips')?.querySelector(`.timeline-clip[data-index="${prevIdx}"]`);
+        if (clipBtn) clipBtn.click();
+        else $('previous')?.click();
+      },
+    });
     const nextBeatPad = makePad({
       id: 'gestureNextBeat',
       kbdHint: '→',
       touchHint: 'BEAT',
-      main: 'Next Beat',
+      main: 'Next ›',
       ariaLabel: 'Jump to next beat',
       onClick: () => {
         const atoms = S.show?.atoms || [];
@@ -470,8 +493,9 @@
         else $('next')?.click();
       },
     });
+    beatNavSplit.append(prevBeatPad, nextBeatPad);
 
-    deck.append(playPad, camDrawPad, radialPad, trimMinusPad, trimPlusPad, nextBeatPad);
+    deck.append(playPad, camDrawPad, radialPad, trimMinusPad, trimPlusPad, beatNavSplit);
 
     COMBO_PADS.forEach((pad) => {
       const btn = makePad({
@@ -628,7 +652,7 @@
         hudSub.classList.toggle('is-cam-draw', camDrawMode);
         hudSub.textContent = camDrawMode
           ? 'Draw cam: ←→ Whip · ↑ Push · ↓ Dive · ↗ Dutch · Tap Hold'
-          : `${dur.toFixed(2)}s · ${humanCamLabel(cam)} · ${humanFxLabel(fx)} · Swipe to scrub`;
+          : `${dur.toFixed(2)}s · ${humanCamLabel(cam)} · ${humanFxLabel(fx)}`;
       }
       if (hudUndo && realUndo) {
         hudUndo.disabled = Boolean(realUndo.disabled);

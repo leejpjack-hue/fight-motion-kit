@@ -112,7 +112,7 @@
     ? HMXExport.sanitizeDownloadName(stem, suffix)
     : String(stem || 'motion').replace(/[^a-zA-Z0-9._-]+/g, '-') + String(suffix || '');
   let lastRelinkLocalFiles = null;
-  on('saveProject',()=>task(async()=>{S.pause();report('Packing images and edits…');const {project}=await portable();const body=window.HMMotionSot?HMMotionSot.serialize(project):JSON.stringify(project);download(safeName(project.show.show_id,'.motion.json'),new Blob([body],{type:'application/json'}));try{if(window.HMMotionSot)HMMotionSot.writeDraft(localStorage,project,S.time);}catch(e){}try{if(window.HMTimelineJson)HMTimelineJson.writeSave(localStorage,project.show);}catch(e){}report('Project saved with embedded images.');$('saveState').textContent='Project downloaded';if(typeof S.renderTimelineJsonPanel==='function')S.renderTimelineJsonPanel();}));
+  on('saveProject',()=>task(async()=>{S.pause();report('Packing images and edits…');const {project}=await portable();const body=window.HMMotionSot?HMMotionSot.serialize(project):JSON.stringify(project);download(safeName(project.show.show_id,'.motion.json'),new Blob([body],{type:'application/json'}));try{if(window.HMMotionSot)HMMotionSot.writeDraft(localStorage,project,S.time);}catch(e){}try{if(window.HMTimelineJson)HMTimelineJson.writeSave(localStorage,project.show);}catch(e){}report('Project saved with embedded images.');$('saveState').textContent='Project downloaded';S.status('Project saved (.motion.json downloaded)');if(typeof S.renderTimelineJsonPanel==='function')S.renderTimelineJsonPanel();}));
   on('openProject',()=>$('projectInput').click());
   async function openProjectFiles(files){
     files=[...(files||[])];if(!files.length)return false;
@@ -171,9 +171,14 @@
       lastRelinkLocalFiles=Object.keys(localFiles).length?{...localFiles}:null;
       const current=S.destinationToken();
       if(current.revision!==destination.revision||current.request!==destination.request)throw new Error('The open project changed during import review. Select the pack again.');
-      const opened=await S.openProject(Promise.resolve(next));
+      const opened=await S.openProject(Promise.resolve(next), { skipConfirm: typeof S.isDisposableProject === 'function' ? S.isDisposableProject() : false });
       if(opened){
         report(isHtml?'AI motion HTML opened.':'Project opened.');
+        if(isHtml && next.show?.atoms?.length && typeof S.snapshotAToB === 'function'){
+          try {
+            await S.snapshotAToB({ openAb: false, silent: true, label: 'Original AI import · ' + (next.show.title || next.show.show_id) });
+          } catch (_) {}
+        }
         if(window.HMImportReceipt){
           const audit=HMImportReceipt.auditProjectAssets(next,{localFiles,fetchedHostShow});
           const composeErrs=Array.isArray(S.composed?.errors)?S.composed.errors:[];
@@ -182,6 +187,9 @@
             ?HMHtmlImport.analyzeImportHealth(next,{missingRefs:audit.missingRefs,localFiles})
             :null;
           HMImportReceipt.record({action:isHtml?'Open AI HTML':(isLockPack?'Costume lock pack':'Open project'),source:next.show?.show_id||primaryName,status:missing.length?(audit.imagesLoaded||audit.clipsLoaded?'partial':'error'):'ok',filesLanded:[primaryName,...Object.keys(localFiles)],clipsLoaded:audit.clipsLoaded,imagesLoaded:audit.imagesLoaded,missing,warnings:htmlWarnings,relinkable:audit.missingRefs.length>0,exportReady:health?health.exportReady:undefined,totalDurationS:health?health.totalDurationS:undefined,suggestedMatches:health?health.suggestedMatches:undefined,canNormalizePacing:health?health.canNormalizePacing:undefined,replaceProject:true,undoable:false});
+          if(audit.missingRefs.length){
+            S.status(`Opened with ${audit.missingRefs.length} missing image${audit.missingRefs.length===1?'':'s'} · tap Relink to restore`);
+          }
         }
       }
       return opened;
@@ -197,14 +205,23 @@
           HMImportReceipt.record({action:isHtml?'Open AI HTML':(isLockPack?'Costume lock pack':'Open project'),source:candId||primaryName,status:'partial',filesLanded:[primaryName,...Object.keys(localFiles)],clipsLoaded:audit.clipsLoaded,imagesLoaded:audit.imagesLoaded,missing,warnings:[...htmlWarnings,'Opened partially with unresolved images kept missing (0 stand-in art).'],relinkable:audit.missingRefs.length>0,exportReady:health?health.exportReady:false,totalDurationS:health?health.totalDurationS:undefined,suggestedMatches:health?health.suggestedMatches:undefined,canNormalizePacing:health?health.canNormalizePacing:undefined,replaceProject:true,undoable:false});
         }else{
           const refAudit=parsed?HMImportReceipt.missingFromParsedInput(parsed,localFiles):{missing:[]};
-          HMImportReceipt.record({action:isHtml?'Open AI HTML':(isLockPack?'Costume lock pack':'Open project'),source:primaryName||files.map(f=>f.name).join(', ')||'Project file',status:'error',filesLanded:[],clipsLoaded:0,imagesLoaded:0,missing:[err.message,...refAudit.missing,...skippedFiles.map(n=>n+' (unsupported file skipped)')],warnings:['Import failed; existing project kept without stand-in art.'],formatHint:err&&err.formatHint?err.formatHint:'',exportReady:false,replaceProject:false,undoable:false});
+          const hint = (err && err.formatHint) || (isHtml && window.HMHtmlImport?.FORMAT_HINT_SNIPPET) || '';
+          HMImportReceipt.record({action:isHtml?'Open AI HTML':(isLockPack?'Costume lock pack':'Open project'),source:primaryName||files.map(f=>f.name).join(', ')||'Project file',status:'error',filesLanded:[],clipsLoaded:0,imagesLoaded:0,missing:[err.message,...refAudit.missing,...skippedFiles.map(n=>n+' (unsupported file skipped)')],warnings:['Import failed; existing project kept without stand-in art.'],formatHint:hint,relinkable:false,exportReady:false,replaceProject:false,undoable:false});
         }
       }
       throw err;
     }
   }
+  function isHostServedProject(proj){
+    if(!proj)return false;
+    const assets=proj.assets||{};
+    const layouts=proj.layouts||{};
+    const keys=Object.keys(layouts);
+    return keys.length>0 && keys.every(k=>/^assets\//.test(k)) && !Object.keys(assets).length;
+  }
   async function relinkMissingFiles(files){
     files=[...(files||[])];if(!files.length||!S.project||!window.HMHtmlImport)return false;
+    const fetchedHostShow=isHostServedProject(S.project);
     const localFiles={},skipped=[];
     for(const file of files){
       if(!['image/png','image/jpeg','image/webp'].includes(file.type)&&!/\.(png|jpe?g|webp)$/i.test(file.name||'')){if(file.name)skipped.push(file.name);continue;}
@@ -218,9 +235,10 @@
     const res=HMHtmlImport.relinkMissingAssets(S.project,localFiles);
     if(!res.matched.length){
       if(window.HMImportReceipt){
-        const beforeAudit=HMImportReceipt.auditProjectAssets(S.project,{localFiles:null});
+        const beforeAudit=HMImportReceipt.auditProjectAssets(S.project,{localFiles:null,fetchedHostShow});
+        const health=HMHtmlImport.analyzeImportHealth?HMHtmlImport.analyzeImportHealth(S.project,{missingRefs:beforeAudit.missingRefs,localFiles}):null;
         const suggested=(HMHtmlImport.suggestAssetMatches&&HMHtmlImport.suggestAssetMatches(beforeAudit.missingRefs,localFiles))||[];
-        HMImportReceipt.record({action:'Relink missing images',source:S.project.show?.show_id||'Current project',status:beforeAudit.missingRefs.length?'partial':'ok',filesLanded:[],clipsLoaded:beforeAudit.clipsLoaded,imagesLoaded:beforeAudit.imagesLoaded,missing:[...beforeAudit.missingRefs,...skipped.map(n=>n+' (unsupported file skipped)')],warnings:[suggested.length?'No exact filename matched, but candidate matches are ready for 1-click Auto-match.':'No dropped files matched the missing image filenames.'],relinkable:beforeAudit.missingRefs.length>0,exportReady:beforeAudit.missingRefs.length===0,suggestedMatches:suggested,replaceProject:false,undoable:false});
+        HMImportReceipt.record({action:'Relink missing images',source:S.project.show?.show_id||'Current project',status:beforeAudit.missingRefs.length?'partial':'ok',filesLanded:[],clipsLoaded:beforeAudit.clipsLoaded,imagesLoaded:beforeAudit.imagesLoaded,missing:[...beforeAudit.missingRefs,...skipped.map(n=>n+' (unsupported file skipped)')],warnings:[suggested.length?'No exact filename matched, but candidate matches are ready for 1-click Auto-match.':(beforeAudit.missingRefs.length?'No dropped files matched the missing image filenames.':'This project has no missing images to relink.')],relinkable:beforeAudit.missingRefs.length>0,exportReady:beforeAudit.missingRefs.length===0,totalDurationS:health?health.totalDurationS:undefined,canNormalizePacing:health?health.canNormalizePacing:undefined,suggestedMatches:suggested,replaceProject:false,undoable:false});
       }
       S.status('No selected files matched the missing image filenames.',true);
       return false;
@@ -229,12 +247,13 @@
     S.editProject(p=>{p.assets=Object.assign({},p.assets||{},patch);});
     try{await S.compile();}catch(e){}
     if(window.HMImportReceipt){
-      const afterAudit=HMImportReceipt.auditProjectAssets(S.project,{localFiles:null});
+      const afterAudit=HMImportReceipt.auditProjectAssets(S.project,{localFiles:null,fetchedHostShow});
+      const health=HMHtmlImport.analyzeImportHealth?HMHtmlImport.analyzeImportHealth(S.project,{missingRefs:afterAudit.missingRefs,localFiles}):null;
       const warnings=[];
       if(res.unmatchedFiles.length)warnings.push('Unmatched files ignored: '+res.unmatchedFiles.join(', '));
       if(skipped.length)warnings.push('Unsupported files skipped: '+skipped.join(', '));
       const suggested=(HMHtmlImport.suggestAssetMatches&&HMHtmlImport.suggestAssetMatches(afterAudit.missingRefs,localFiles))||[];
-      HMImportReceipt.record({action:'Relink missing images',source:S.project.show?.show_id||'Current project',status:afterAudit.missingRefs.length?'partial':'ok',filesLanded:res.matched.map(m=>m.file),clipsLoaded:afterAudit.clipsLoaded,imagesLoaded:afterAudit.imagesLoaded,missing:afterAudit.missingRefs,warnings,relinkable:afterAudit.missingRefs.length>0,exportReady:afterAudit.missingRefs.length===0,suggestedMatches:suggested,replaceProject:false,undoable:true});
+      HMImportReceipt.record({action:'Relink missing images',source:S.project.show?.show_id||'Current project',status:afterAudit.missingRefs.length?'partial':'ok',filesLanded:res.matched.map(m=>m.file),clipsLoaded:afterAudit.clipsLoaded,imagesLoaded:afterAudit.imagesLoaded,missing:afterAudit.missingRefs,warnings,relinkable:afterAudit.missingRefs.length>0,exportReady:afterAudit.missingRefs.length===0,totalDurationS:health?health.totalDurationS:undefined,canNormalizePacing:health?health.canNormalizePacing:undefined,suggestedMatches:suggested,replaceProject:false,undoable:true});
     }
     S.status('Relinked '+res.matched.length+' missing image'+(res.matched.length===1?'':'s')+'.');
     return true;
@@ -252,8 +271,9 @@
     S.editProject(p=>{p.assets=Object.assign({},p.assets||{},patch);});
     try{await S.compile();}catch(err){}
     if(window.HMImportReceipt){
-      const audit=HMImportReceipt.auditProjectAssets(S.project,{localFiles:null});
-      HMImportReceipt.record({action:'Auto-match images',source:S.project.show?.show_id||'Current project',status:audit.missingRefs.length?'partial':'ok',filesLanded:landed,clipsLoaded:audit.clipsLoaded,imagesLoaded:audit.imagesLoaded,missing:audit.missingRefs,warnings:['Auto-matched '+landed.length+' image(s) by stem/plate ID.'],relinkable:audit.missingRefs.length>0,exportReady:audit.missingRefs.length===0,replaceProject:false,undoable:true});
+      const audit=HMImportReceipt.auditProjectAssets(S.project,{localFiles:null,fetchedHostShow:isHostServedProject(S.project)});
+      const health=HMHtmlImport.analyzeImportHealth?HMHtmlImport.analyzeImportHealth(S.project,{missingRefs:audit.missingRefs}):null;
+      HMImportReceipt.record({action:'Auto-match images',source:S.project.show?.show_id||'Current project',status:audit.missingRefs.length?'partial':'ok',filesLanded:landed,clipsLoaded:audit.clipsLoaded,imagesLoaded:audit.imagesLoaded,missing:audit.missingRefs,warnings:['Auto-matched '+landed.length+' image(s) by stem/plate ID.'],relinkable:audit.missingRefs.length>0,exportReady:audit.missingRefs.length===0,totalDurationS:health?health.totalDurationS:undefined,canNormalizePacing:health?health.canNormalizePacing:undefined,replaceProject:false,undoable:true});
     }
     S.status('Auto-matched '+landed.length+' missing image(s).');
   }));
@@ -291,10 +311,12 @@
       const dropped=Array.from(e.dataTransfer?.files||[]);if(!dropped.length)return;
       if(dropped.some(f=>/\.(html?|json)$/i.test(f.name||'')||f.type==='text/html'||f.type==='application/json')){
         await openProjectFiles(dropped);
-      }else if(window.HMImportReceipt&&S.project&&HMImportReceipt.auditProjectAssets(S.project).missingRefs.length){
+      }else if(window.HMImportReceipt&&S.project&&HMImportReceipt.auditProjectAssets(S.project,{fetchedHostShow:isHostServedProject(S.project)}).missingRefs.length){
         await relinkMissingFiles(dropped);
+      }else if(typeof S.importImages==='function'&&dropped.some(f=>['image/png','image/jpeg','image/webp'].includes(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name||''))){
+        await S.importImages(dropped);
       }else{
-        S.status('Drop an AI motion .html or .motion.json file to open it.');
+        S.status('Drop images (PNG/JPG/WebP), an AI motion .html, or a .motion.json project.',true);
       }
     }));
   }

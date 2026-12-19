@@ -41,7 +41,7 @@
   ]};
   let project, presets, effects, fightPacks, timingPacks, cutPresets, renderer, result, selected = 0, time = 0, playing = false, looping = false, onion = true, copiedCam = null;
   const trackMute = { fg: false, bg: false };
-  let abEnabled = false, projectB = null, resultB = null, rendererB = null, sourceKindB = 'gold', sourceValueB = DEMO, importedProjectB = null;
+  let abEnabled = false, projectB = null, resultB = null, rendererB = null, sourceKindB = 'gold', sourceValueB = DEMO, importedProjectB = null, snapshotBLabel = '';
   let history = [], historyIndex = -1, compileVersion = 0, renderedVersion = -1, compileVersionB = 0, saveVersion = 0, replacing = false, recording = false, preparing = false, playToken = 0;
   let clockStart = 0, timeStart = 0, dragIndex = -1, playbackFrame = 0, plateJumpSig = null, jumpingPlate = false, pathDrag = null;
   let loadRequest = 0, loading = false, loadRequestB = 0, loadingB = false, pickerOpen = false, rangeAnchor = 0, rangeEnd = 0;
@@ -113,7 +113,13 @@
     $('selectedClipLength').textContent = clipS == null ? 'Selected clip none' : 'Selected clip ' + secondsLabel(clipS);
     $('exportDuration').textContent = 'Export ' + secondsLabel(exportS);
   }
-  function status(text, bad = false) { $('status').textContent = text; $('status').style.color = bad ? 'var(--danger)' : ''; }
+  function status(text, bad = false) {
+    $('status').textContent = text;
+    $('status').style.color = bad ? 'var(--danger)' : '';
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('hm:status', { detail: { text: String(text || ''), bad: Boolean(bad) } }));
+    }
+  }
   function safe(fn) { return async (...args) => { try { await fn(...args); } catch (e) { status(e.message, true); $('exportStatus').textContent=e.message; $('exportStatus').classList.add('error'); } }; }
   function on(id, fn) { $(id)?.addEventListener('click', safe(fn)); }
   async function json(url) { const r=await fetch(url); if(!r.ok) throw new Error(`Could not open ${url} (${r.status})`); return r.json(); }
@@ -185,13 +191,21 @@
     return true;
     } finally {if(request===loadRequest)loading=false;}
   }
+  function isDisposableProject() {
+    if (!project) return true;
+    const atoms = project.show?.atoms || [];
+    const media = project.media || [];
+    if (!atoms.length && !media.length) return true;
+    if (project.show?.show_id === DEMO && historyIndex === 0 && history.length <= 1) return true;
+    return false;
+  }
   function confirmReplaceOpenProject(action) {
     if(!project||typeof window.confirm!=='function')return true;
     if(window.confirm(`${action?`${action}? `:''}This will replace the currently open project and discard its session work. Use Save project first to keep your work.`))return true;
     status('Kept the open project.');return false;
   }
-  async function openProject(source) {
-    if(!confirmReplaceOpenProject('Open project'))return false;
+  async function openProject(source, opts = {}) {
+    if(!opts?.skipConfirm && !confirmReplaceOpenProject('Open project'))return false;
     requireEditable();
     const request=++loadRequest;loading=true;pause();status('Opening project…');
     try {const next=await source;if(request===loadRequest)return await load(next);return false;}
@@ -330,7 +344,7 @@
     customGroup.replaceChildren();
     const snapOpt = document.createElement('option');
     snapOpt.value = 'snapshot:current';
-    snapOpt.textContent = 'Snapshot · Current A draft';
+    snapOpt.textContent = snapshotBLabel || 'Snapshot · Current A draft';
     customGroup.append(snapOpt);
     if (importedProjectB?.show?.show_id) {
       const impOpt = document.createElement('option');
@@ -433,12 +447,14 @@
       if (request === loadRequestB) loadingB = false;
     }
   }
-  async function snapshotAToB() {
+  async function snapshotAToB(opts = {}) {
     if (!project?.show?.atoms?.length) throw new Error('Add at least one clip to A before taking a snapshot.');
-    abEnabled = true;
+    if (opts.openAb !== false) abEnabled = true;
     const snap = copy(project);
-    const ok = await loadB(snap, 'snapshot', 'snapshot:current');
-    if (ok) status(`Snapshotted current A draft (${snap.show.show_id}) to B reference`);
+    const key = opts.valueKey || 'snapshot:current';
+    snapshotBLabel = opts.label || '';
+    const ok = await loadB(snap, 'snapshot', key);
+    if (ok && !opts.silent) status(`Snapshotted current A draft (${snap.show.show_id}) to B reference`);
     return ok;
   }
   async function selectBSource(rawValue) {
@@ -501,7 +517,23 @@
     }
     return src;
   }
-  function thumbnail(a) {const m=mediaFor(a);if(!m?.src)return MISSING_THUMB_DATA;return m.strip?stripThumbUrl(m):assetSrc(m.src);}
+  function thumbnail(a) {
+    const m = mediaFor(a);
+    if (!m?.src) return MISSING_THUMB_DATA;
+    const isUnresolvedLocal = !project.assets?.[m.src] && !/^(data:|blob:|\/?assets\/)/.test(m.src);
+    if (isUnresolvedLocal || (renderer?.missingAssets || []).includes(m.src)) return MISSING_THUMB_DATA;
+    return m.strip ? stripThumbUrl(m) : assetSrc(m.src);
+  }
+  function clipHasMissingAsset(atomIndex) {
+    if (atomIndex < 0 || !project?.show?.atoms?.[atomIndex]) return false;
+    if (window.HMUxHelpers && typeof HMUxHelpers.missingAssetsForActiveClip === 'function') {
+      const failed = renderer && Array.isArray(renderer.missingAssets) ? renderer.missingAssets : [];
+      const info = HMUxHelpers.missingAssetsForActiveClip(project, startOf(atomIndex) + 1e-4, { failedAssets: failed });
+      if (info && Array.isArray(info.missingRefs) && info.missingRefs.length) return true;
+    }
+    const m = mediaFor(project.show.atoms[atomIndex]);
+    return !m || !m.src;
+  }
   function updateOnionGhost() {
     const prevEl = $('onionPrev'), nextEl = $('onionNext');
     if (!prevEl || !nextEl) return;
@@ -509,26 +541,57 @@
     const d = duration();
     const idx = activeAt(Math.min(time, Math.max(0, d - 1e-5)));
     const cur = project.show.atoms[idx] || project.show.atoms[0];
-    const prev = idx > 0 ? project.show.atoms[idx - 1] : null;
-    const next = idx < project.show.atoms.length - 1 ? project.show.atoms[idx + 1] : null;
-    const fallbackSrc = thumbnail(cur);
-    prevEl.src = prev ? thumbnail(prev) : fallbackSrc;
-    nextEl.src = next ? thumbnail(next) : fallbackSrc;
+    const prev = idx > 0 && !clipHasMissingAsset(idx - 1) ? project.show.atoms[idx - 1] : null;
+    const next = idx < project.show.atoms.length - 1 && !clipHasMissingAsset(idx + 1) ? project.show.atoms[idx + 1] : null;
     const showGhost = onion && !playing && !recording;
-    prevEl.hidden = !(showGhost && prev);
-    nextEl.hidden = !(showGhost && next);
+    prevEl.onerror = () => { prevEl.hidden = true; };
+    nextEl.onerror = () => { nextEl.hidden = true; };
+    if (showGhost && prev) {
+      prevEl.src = thumbnail(prev);
+      prevEl.hidden = false;
+    } else {
+      prevEl.hidden = true;
+    }
+    if (showGhost && next) {
+      nextEl.src = thumbnail(next);
+      nextEl.hidden = false;
+    } else {
+      nextEl.hidden = true;
+    }
+  }
+  function syncReplaceBanner() {
+    const banner = $('replacePlateBanner'), text = $('replacePlateText');
+    const cur = atom();
+    if (!cur && replacing) {
+      replacing = false;
+      const insp = document.querySelector('.inspector');
+      if (insp) insp.dataset.replacing = 'false';
+    }
+    if (!banner) return;
+    banner.hidden = !(replacing && cur);
+    if (text && cur) {
+      const num = String(selected + 1).padStart(2, '0');
+      text.textContent = `Replacing Beat ${num} (${cur.label || cur.id || 'clip'}) · Tap any plate below`;
+    }
   }
   function update() {
     productFlowGatePanel?.refresh();
     productFlowNotifyPanel?.refresh();
+    const isEmpty = !project.show.atoms.length;
+    if (document.body) document.body.dataset.emptyShow = String(isEmpty);
+    const stageWell = document.querySelector('main.stage-well');
+    if (stageWell) stageWell.dataset.empty = String(isEmpty);
     $('projectTitle').value=project.show.title||project.show.show_id;$('previewTitle').textContent=project.show.title||'Untitled exchange';
     $('mediaCount').textContent=project.media.length+' images';$('timelineCount').textContent=`${project.show.atoms.length} clips · ${duration().toFixed(2)}s`;
-    $('emptyStage').hidden=!!project.show.atoms.length;$('stageLabel').hidden=!project.show.atoms.length;
+    $('emptyStage').hidden=!isEmpty;$('stageLabel').hidden=isEmpty;
     $('undo').disabled=historyIndex<=0;$('redo').disabled=historyIndex>=history.length-1;
-    ['play','previous','next','restart','exportOpen','studioExportVideo','fitThree','fitFive','fitEight','fitTen','fightCamPack'].forEach(id=>{if($(id))$(id).disabled=!project.show.atoms.length||recording;});
+    ['play','previous','next','restart','exportOpen','studioExportVideo','fitThree','fitFive','fitEight','fitTen','fightCamPack'].forEach(id=>{if($(id))$(id).disabled=isEmpty||recording;});
     ['abToggle','abSource','abImport'].forEach(id=>{if($(id))$(id).disabled=recording;});
-    if($('abSnapshot'))$('abSnapshot').disabled=!project.show.atoms.length||recording;
+    if($('abSnapshot'))$('abSnapshot').disabled=isEmpty||recording;
     ['splitClip','duplicate','delete','trimMinus','trimPlus','applyBeatBlock'].forEach(id=>{if($(id))$(id).disabled=!atom();});
+    if($('moveClipLeft'))$('moveClipLeft').disabled=!atom()||selected<=0||recording;
+    if($('moveClipRight'))$('moveClipRight').disabled=!atom()||selected>=project.show.atoms.length-1||recording;
+    syncReplaceBanner();
     applyPickerChrome();renderMedia();renderTimeline();renderInspector();renderDirtyChecklist();renderShowLintPanel();renderCantoneseBoardSource();updateAbUI();updateTransport();renderPlateJump();syncFirstPath();window.dispatchEvent(new Event('hm:projectchange'));
   }
   function syncFirstPath() {
@@ -565,7 +628,7 @@
         status('5.00s eight-plate teaching film is open.');
         return;
       }
-      return openProject(builtIn(DEMO));
+      return openProject(builtIn(DEMO), { skipConfirm: isDisposableProject() });
     }
     if (step === 'watch') {
       if (!playing) $('play').click();
@@ -623,6 +686,11 @@
       intro.innerHTML = parity ? 'Timeline plates are the edit.<br>Open the picker only to swap.' : intro.dataset.defaultHtml;
     }
     if ($('parityPickerNote')) $('parityPickerNote').hidden = !parity;
+    if ($('parityPickerText')) {
+      $('parityPickerText').textContent = open
+        ? 'Plate picker open. Tap a plate to swap or use + to add.'
+        : 'Plate picker hidden. This plate-pack edits timeline plates.';
+    }
     if ($('libraryToolbar')) $('libraryToolbar').hidden = !open;
     if ($('mediaGrid')) $('mediaGrid').hidden = !open;
     const toggle = $('togglePlatePicker');
@@ -933,6 +1001,12 @@
   }
   function renderMedia() {
     const query=$('mediaSearch').value.toLowerCase();$('mediaGrid').replaceChildren();
+    const missingSet=new Set();
+    if(typeof window!=='undefined'&&window.HMUxHelpers&&typeof HMUxHelpers.auditProjectMissingAssets==='function'){
+      const failed=typeof renderer!=='undefined'&&renderer&&Array.isArray(renderer.missingAssets)?renderer.missingAssets:[];
+      const audit=HMUxHelpers.auditProjectMissingAssets(project,{failedAssets:failed});
+      (audit.missingRefs||[]).forEach(ref=>missingSet.add(ref));
+    }
     project.media.filter(m=>m.name.toLowerCase().includes(query)).forEach(m=>{
       const card=document.createElement('div');card.className='media-card'+(mediaFor(atom())?.id===m.id?' selected':'');
       if(m.pendingMotion){
@@ -941,10 +1015,37 @@
         card.dataset.pendingMotion='true';card.append(name,note);$('mediaGrid').append(card);return;
       }
       if(m.strip)card.dataset.playableStrip='true';
+      const isMissing=Boolean(m.src&&missingSet.has(m.src));
       const badge=m.strip?`<span class="media-strip-badge">STRIP · ${m.strip.geometry?.frames||1}f · ${esc(m.strip.policy?.kind||'repeat')}</span>`:'';
-      card.innerHTML=`<button type="button" class="media-image" title="Use ${esc(m.name)} in selected clip" aria-label="Use ${esc(m.name)} in selected clip"><img alt="${esc(m.name)}"${m.strip?` data-strip-thumb="${esc(m.id)}"`:''}>${badge}</button><div class="media-meta"><span>${esc(m.name)}</span><button type="button" class="media-add" title="Add ${esc(m.name)} to timeline" aria-label="Add ${esc(m.name)} to timeline">+</button></div>`;
-      card.querySelector('img').src=m.strip?stripThumbUrl(m):assetSrc(m.src);
-      card.querySelector('.media-image').onclick=safe(()=>{if(!atom())return addMedia(m);edit(()=>{atom().hero={layout_source:m.layoutSource,plates:[m.plateId]};atom().plates_needed=1;if(m.strip)atom().strip_offset_s=0;else delete atom().strip_offset_s;});replacing=false;document.querySelector('.inspector').dataset.replacing='false';status('Replaced selected plate with '+m.name);});
+      const missingTile=isMissing?`<span class="media-missing-placeholder" aria-label="Missing image ${esc(m.name)}"><strong>Missing</strong><small>Tap to relink</small></span>`:'';
+      card.innerHTML=`<button type="button" class="media-image" title="${isMissing?'Relink missing image '+esc(m.name):'Use '+esc(m.name)+' in selected clip'}" aria-label="${isMissing?'Relink missing image '+esc(m.name):'Use '+esc(m.name)+' in selected clip'}"><img alt="${esc(m.name)}"${m.strip?` data-strip-thumb="${esc(m.id)}"`:''}${isMissing?' hidden':''}>${missingTile}${badge}</button><div class="media-meta"><span>${esc(m.name)}</span><button type="button" class="media-add" title="Add ${esc(m.name)} to timeline" aria-label="Add ${esc(m.name)} to timeline">+</button></div>`;
+      const img=card.querySelector('img');
+      if(isMissing){
+        card.dataset.missingAsset='true';
+      }else{
+        img.onerror=()=>{
+          card.dataset.missingAsset='true';
+          img.hidden=true;
+          if(!card.querySelector('.media-missing-placeholder')){
+            const ph=document.createElement('span');
+            ph.className='media-missing-placeholder';
+            ph.innerHTML='<strong>Missing</strong><small>Tap to relink</small>';
+            card.querySelector('.media-image')?.append(ph);
+          }
+        };
+        img.src=m.strip?stripThumbUrl(m):assetSrc(m.src);
+      }
+      card.querySelector('.media-image').onclick=safe(()=>{
+        if(card.dataset.missingAsset==='true'){$('relinkAssetsInput')?.click();return;}
+        if(!atom())return addMedia(m);
+        const wasReplacing=replacing;
+        edit(()=>{atom().hero={layout_source:m.layoutSource,plates:[m.plateId]};atom().plates_needed=1;if(m.strip)atom().strip_offset_s=0;else delete atom().strip_offset_s;});
+        replacing=false;document.querySelector('.inspector').dataset.replacing='false';if(typeof syncReplaceBanner==='function')syncReplaceBanner();
+        status('Replaced selected plate with '+m.name);
+        if(wasReplacing&&typeof window!=='undefined'&&window.innerWidth<=768&&window.HMUiLayout?.switchView){
+          window.HMUiLayout.switchView('preview');
+        }
+      });
       card.querySelector('.media-add').onclick=safe(()=>addMedia(m));$('mediaGrid').append(card);
     });
   }
@@ -1142,7 +1243,7 @@
       }else if(stageInfo.hasComposeOnly&&!stageInfo.hasLive){
         badge.hidden=false;badge.dataset.fxMode='compose-only';badge.textContent=`Compose-only · ${stageInfo.composeOnly.map(h=>h.type).join(' + ')}`;
       }else{
-        badge.hidden=false;badge.dataset.fxMode='live-standin';badge.textContent=`⚡ Live FX stand-in · ${stageInfo.live.map(h=>h.type).join(' + ')}`;
+        badge.hidden=false;badge.dataset.fxMode='live-standin';badge.textContent=`⚡ FX · ${stageInfo.live.map(h=>h.type).join(' + ')}`;
       }
     }
     const pxMiss=renderer&&renderer.lastPixelfx&&Array.isArray(renderer.lastPixelfx.missed)?renderer.lastPixelfx.missed:[];
@@ -1180,7 +1281,7 @@
     for(let i=a;i<=b;i++)out.push(i);
     return out;
   }
-  function select(i) {if(recording)return;pause();selected=Math.max(0,Math.min(i,project.show.atoms.length-1));rangeAnchor=selected;rangeEnd=selected;time=startOf(selected);renderTimeline();renderInspector();renderMedia();draw();window.dispatchEvent(new Event('hm:projectchange'));}
+  function select(i) {if(recording)return;pause();selected=Math.max(0,Math.min(i,project.show.atoms.length-1));rangeAnchor=selected;rangeEnd=selected;time=startOf(selected);renderTimeline();renderInspector();renderMedia();draw();if($('moveClipLeft'))$('moveClipLeft').disabled=!atom()||selected<=0||recording;if($('moveClipRight'))$('moveClipRight').disabled=!atom()||selected>=project.show.atoms.length-1||recording;syncReplaceBanner();const activeClipEl=document.querySelector('.timeline-clip.active');if(activeClipEl&&activeClipEl.offsetParent){activeClipEl.scrollIntoView({block:'nearest',inline:'center'});}window.dispatchEvent(new Event('hm:projectchange'));}
   function selectRange(i) {if(recording)return;pause();rangeEnd=Math.max(0,Math.min(i,project.show.atoms.length-1));selected=rangeEnd;time=startOf(selected);renderTimeline();renderInspector();renderMedia();draw();window.dispatchEvent(new Event('hm:projectchange'));}
   function updateTransport() {
     const d=duration(),maxD=maxScrubDuration();
@@ -1831,6 +1932,21 @@
   }
   function duplicate() {if(!atom())return;edit(()=>{const a=HMComposeClient.assignCopiedBeatId(atom(),uid());a.label=(a.label||'Clip')+' copy';if(a.camera)HMComposeClient.detachCamChain(a.camera);project.show.atoms.splice(selected+1,0,a);selected++;rangeAnchor=selected;rangeEnd=selected;time=startOf(selected);HMComposeClient.reflowAllCamChains(project.show.atoms);});}
   function remove() {if(!atom())return;edit(()=>{project.show.atoms.splice(selected,1);selected=Math.min(selected,project.show.atoms.length-1);rangeAnchor=Math.max(0,selected);rangeEnd=rangeAnchor;time=selected<0?0:startOf(selected);HMComposeClient.reflowAllCamChains(project.show.atoms);});}
+  function moveClip(delta) {
+    if(!atom()||recording)return false;
+    const target=selected+delta;
+    if(target<0||target>=project.show.atoms.length)return false;
+    edit(()=>{
+      const [moved]=project.show.atoms.splice(selected,1);
+      project.show.atoms.splice(target,0,moved);
+      selected=target;rangeAnchor=target;rangeEnd=target;time=startOf(target);
+      HMComposeClient.reflowAllCamChains(project.show.atoms);
+    });
+    const activeClipEl=document.querySelector('.timeline-clip.active');
+    if(activeClipEl&&activeClipEl.offsetParent)activeClipEl.scrollIntoView({block:'nearest',inline:'center'});
+    status(`Moved beat to #${target+1}`);
+    return true;
+  }
   async function importImages(files) {
     requireEditable();if(!files.length)return;
     const destination=destinationToken();
@@ -1857,9 +1973,9 @@
       if(destination.revision!==projectRevision||destination.request!==loadRequest)throw Error('The destination changed. Import images again.');
       let addedClips=0;
       edit(()=>{const wasEmpty=!project.show.atoms.length;for(const m of items){project.media.push(m);project.layouts[m.layoutSource]={[m.plateId]:{full:m.src}};}if(wasEmpty){addedClips=items.length;for(const m of items)project.show.atoms.push({id:uid(),label:m.name,kind:'duo',duration_s:.5,plates_needed:1,pose_mode:'hero',motion:{family:'fight',beat_class:'straight'},hero:{layout_source:m.layoutSource,plates:[m.plateId]},camera:{preset:'static_hold'},fx_hooks:[]});selected=0;time=0;}});
-      status(`Imported ${items.length} images · Saved with this project on your device`);
+      status(`Imported ${items.length} image${items.length===1?'':'s'} · Saved with this project on your device`);
       if(typeof HMImportReceipt!=='undefined'&&HMImportReceipt.record){
-        HMImportReceipt.record({action:'Import images',source:'Local image upload',status:'ok',filesLanded:landedNames,clipsLoaded:addedClips,imagesLoaded:items.length,missing:[],warnings:addedClips?['Created '+addedClips+' starter clips on blank project.']:['Added to media library without altering existing timeline clips.'],replaceProject:false,undoable:true});
+        HMImportReceipt.record({action:'Import images',source:'Local image upload',status:'ok',filesLanded:landedNames,clipsLoaded:addedClips,imagesLoaded:items.length,missing:[],warnings:addedClips?['Created '+addedClips+' starter clips on blank project.']:['Added to media library without altering existing timeline clips.'],addableMediaIds:addedClips?[]:items.map(m=>m.id),replaceProject:false,undoable:true});
       }
     } catch(err) {
       if(typeof HMImportReceipt!=='undefined'&&HMImportReceipt.record){
@@ -2177,9 +2293,28 @@
   on('applyCutPack', applySelectedCutPack);
   $('cutPackMode')?.addEventListener('change', () => refreshCutPackHint());
   on('newProject',()=>{
-    if(!confirmReplaceOpenProject('New project'))return false;
-    return load({version:1,show:{show_id:'motion-'+Date.now(),title:'Untitled exchange',venue:'street',fx_profile:HMComposeClient.defaultFxProfileFor('street'),compose_mode:'parity',parity_mode:true,chars:{L:{name:'Left'},R:{name:'Right'}},bg:{},atoms:[],overlays:[]},layouts:copy(project.layouts),media:copy(project.media),assets:copy(project.assets||{})});
+    if(!isDisposableProject() && !confirmReplaceOpenProject('New project'))return false;
+    onion=false;
+    if($('onionToggle'))$('onionToggle').setAttribute('aria-pressed','false');
+    return load({version:1,show:{show_id:'motion-'+Date.now(),title:'Untitled exchange',venue:'street',fx_profile:HMComposeClient.defaultFxProfileFor('street'),compose_mode:'free',parity_mode:false,chars:{L:{name:'Left'},R:{name:'Right'}},bg:{},atoms:[],overlays:[]},layouts:{},media:[],assets:{}});
   });
+  document.addEventListener('hm:receipt-add-to-timeline',safe(e=>{
+    const ids=Array.isArray(e?.detail)?e.detail:[];
+    if(!ids.length||!project)return;
+    const toAdd=ids.map(id=>project.media.find(m=>m.id===id)).filter(m=>m&&!m.pendingMotion);
+    if(!toAdd.length)return;
+    edit(()=>{
+      const firstNew=project.show.atoms.length;
+      for(const m of toAdd){
+        const dur=m.strip?Math.max(0.1,Math.min(120,+(m.strip.geometry.frames*m.strip.cadence.secondsPerCell).toFixed(4))):0.5;
+        project.show.atoms.push({id:uid(),label:m.name,kind:'duo',duration_s:dur,plates_needed:1,pose_mode:'hero',...(m.strip?{strip_offset_s:0}:{}),motion:{family:'fight',beat_class:'straight'},hero:{layout_source:m.layoutSource,plates:[m.plateId]},camera:{preset:'static_hold'},fx_hooks:[]});
+      }
+      selected=firstNew;rangeAnchor=firstNew;rangeEnd=firstNew;time=startOf(firstNew);
+    });
+    if(typeof HMImportReceipt!=='undefined'&&HMImportReceipt.dismiss)HMImportReceipt.dismiss();
+    status(`Added ${toAdd.length} clip${toAdd.length===1?'':'s'} to timeline`);
+    if(typeof window!=='undefined'&&window.HMUiLayout?.switchView)window.HMUiLayout.switchView('preview');
+  }));
   on('importImages',()=>$('imageInput').click());on('emptyAdd',()=>$('imageInput').click());on('emptyOpenHtml',()=>firstPathStep('import-html'));on('emptyLoadDemo',()=>firstPathStep('open'));$('imageInput').onchange=safe(e=>importImages(e.target.files));
   $('mediaSearch').oninput=renderMedia;
   on('play',play);on('studioExportVideo',()=>firstPathStep('video'));on('restart',()=>{pause();time=0;draw();});on('previous',()=>select(Math.max(0,(activeAt(Math.min(time,duration()-.0001))) - 1)));on('next',()=>select(Math.min(project.show.atoms.length-1,activeAt(Math.min(time,duration()-.0001))+1)));
@@ -2213,7 +2348,7 @@
     status('Downloaded quarantined draft JSON.');
   }));
   $('ruler').onclick=e=>{renderAt(duration()*Math.max(0,Math.min(1,(e.clientX-$('ruler').getBoundingClientRect().left)/$('ruler').clientWidth)),{source:'ruler-scrub'});};
-  on('undo',()=>restore(-1));on('redo',()=>restore(1));on('splitClip',splitSelectedClip);on('duplicate',duplicate);on('delete',remove);
+  on('undo',()=>restore(-1));on('redo',()=>restore(1));on('moveClipLeft',()=>moveClip(-1));on('moveClipRight',()=>moveClip(1));on('splitClip',splitSelectedClip);on('duplicate',duplicate);on('delete',remove);
   if($('stripOffset'))$('stripOffset').onchange=safe(()=>{const v=+$('stripOffset').value;if(!Number.isFinite(v)||v<0)throw new Error('Use a non-negative strip offset.');edit(()=>{atom().strip_offset_s=+v.toFixed(4);});});
   on('trimMinus',()=>rippleTrim(-0.1));on('trimPlus',()=>rippleTrim(0.1));
   document.querySelectorAll('[data-fit]').forEach(b=>b.onclick=safe(()=>fitToSeconds(+b.dataset.fit)));
@@ -2657,7 +2792,8 @@
     pickerOpen=!pickerOpen;applyPickerChrome();
     status(pickerOpen?'Plate picker shown.':'Plate picker hidden for this plate-pack.');
   });
-  on('replaceImage',()=>{replacing=!replacing;if(replacing&&project&&HMComposeClient.isPlatePackShow(project.show)){pickerOpen=true;applyPickerChrome();}document.querySelector('.inspector').dataset.replacing=String(replacing);document.querySelector('.library').scrollIntoView({behavior:'smooth',block:'nearest'});status(replacing?'Choose a library image to replace this plate.':'Plate replacement cancelled.');});
+  on('replaceImage',()=>{replacing=!replacing;if(replacing&&project&&HMComposeClient.isPlatePackShow(project.show)){pickerOpen=true;applyPickerChrome();}document.querySelector('.inspector').dataset.replacing=String(replacing);syncReplaceBanner();document.querySelector('.library').scrollIntoView({behavior:'smooth',block:'nearest'});status(replacing?'Choose a library image to replace this plate.':'Plate replacement cancelled.');});
+  on('cancelReplacePlate',()=>{if(!replacing)return;replacing=false;const insp=document.querySelector('.inspector');if(insp)insp.dataset.replacing='false';syncReplaceBanner();status('Plate replacement cancelled.');if(typeof window!=='undefined'&&window.innerWidth<=768&&window.HMUiLayout?.switchView)window.HMUiLayout.switchView('preview');});
   on('helpOpen',()=>$('helpDialog').showModal());
   $('firstPath')?.addEventListener('click', event => {
     const button = event.target.closest('[data-first-path]');
@@ -2714,6 +2850,6 @@
     }else if(e.key==='?')$('helpDialog').showModal();
   }));
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!recording)pause();});
-  window.HMStudio={get project(){return copy(project);},get show(){return project?copy(project.show):null;},get selectedIndex(){return selected;},get selectedIndices(){return selectedRun();},get cameraPresets(){return copy(presets);},get composed(){return copy(result);},get projectB(){return copy(projectB);},get composedB(){return copy(resultB);},get sourceKindB(){return sourceKindB;},get abEnabled(){return abEnabled;},get abComparison(){return HMComposeClient.compareAt(result,resultB,time);},get fxPreviewState(){return HMComposeClient.classifyFxHooks(atom()?.fx_hooks||[],effects);},get framePeekPlan(){return project?HMComposeClient.framePeekPlan(project,result):null;},get activeFramePeek(){return project?HMComposeClient.activeFramePeekAt(HMComposeClient.framePeekPlan(project,result),time):null;},get seekPreviewContract(){return {...HMComposeClient.SEEKABLE_PREVIEW_CONTRACT,lastEntry:lastSeekPreviewEntry,lastTime:lastSeekPreviewTime,warns:copy(seekPreviewWarns)};},get showLint(){return currentShowLint();},get timelineDump(){return timelineDump();},renderTimelineJsonPanel,copyTimelineJson,get catalogIndex(){return catalogIndex;},get catalogHits(){return catalogHitsView.slice();},applyCatalogSelection,lintShow(p,opts){return HMComposeClient.lintShow(p||project,{cameraPresets:presets,fxPresets:effects,...(opts||{})});},jumpToLintAtom,renderShowLintPanel,get time(){return time;},get playing(){return playing;},get onion(){return onion;},get loading(){return loading||loadingB;},get copiedCam(){return copy(copiedCam);},get parity(){return !!(project&&HMComposeClient.isPlatePackShow(project.show));},get pickerOpen(){return !!(project&&(!HMComposeClient.isPlatePackShow(project.show)||pickerOpen));},get charHonesty(){return project?HMComposeClient.charHonesty(project.show):null;},get dirtyChecklist(){return project?HMComposeClient.parityDirtyChecklist(project):null;},get historyIndex(){return historyIndex;},get historyLength(){return history.length;},restore(delta){return restore(delta);},editProject(fn){edit(()=>{const nextSel=fn(project);if(Number.isInteger(nextSel)&&nextSel>=0&&nextSel<project.show.atoms.length){selected=nextSel;rangeAnchor=selected;rangeEnd=selected;time=startOf(selected);}});},destinationToken,commitCandidate,get pendingCommit(){return snapshotCommit;},builtIn,status,compile,compileB,renderAt,renderStageAt,renderStageBAt,sampleStageFrameAt,recordSeekPreviewCall,clearSeekPreviewWarnings,seekToPeek,downloadPeekPng,downloadAllPeeksZip,renderFramePeekStrip,load,openProject,loadB,openReferenceB,selectBSource,snapshotAToB,toggleAb,download,safe,on,$,copy,get renderer(){return renderer;},get rendererB(){return rendererB;},pause,get timingPacks(){return copy(timingPacks||DEFAULT_TIMING_PACKS);},get beatBlocks(){return copy(beatBlockList());},get beatBlockId(){return beatBlockId;},get duration(){return duration();},get durationB(){return durationB();},get trackMute(){return {...trackMute};},setTrackMute,get recording(){return recording;},set recording(v){recording=v;},update};
+  window.HMStudio={get project(){return copy(project);},get show(){return project?copy(project.show):null;},get selectedIndex(){return selected;},get selectedIndices(){return selectedRun();},get cameraPresets(){return copy(presets);},get composed(){return copy(result);},get projectB(){return copy(projectB);},get composedB(){return copy(resultB);},get sourceKindB(){return sourceKindB;},get abEnabled(){return abEnabled;},get abComparison(){return HMComposeClient.compareAt(result,resultB,time);},get fxPreviewState(){return HMComposeClient.classifyFxHooks(atom()?.fx_hooks||[],effects);},get framePeekPlan(){return project?HMComposeClient.framePeekPlan(project,result):null;},get activeFramePeek(){return project?HMComposeClient.activeFramePeekAt(HMComposeClient.framePeekPlan(project,result),time):null;},get seekPreviewContract(){return {...HMComposeClient.SEEKABLE_PREVIEW_CONTRACT,lastEntry:lastSeekPreviewEntry,lastTime:lastSeekPreviewTime,warns:copy(seekPreviewWarns)};},get showLint(){return currentShowLint();},get timelineDump(){return timelineDump();},renderTimelineJsonPanel,copyTimelineJson,get catalogIndex(){return catalogIndex;},get catalogHits(){return catalogHitsView.slice();},applyCatalogSelection,lintShow(p,opts){return HMComposeClient.lintShow(p||project,{cameraPresets:presets,fxPresets:effects,...(opts||{})});},jumpToLintAtom,renderShowLintPanel,get time(){return time;},get playing(){return playing;},get onion(){return onion;},get loading(){return loading||loadingB;},get copiedCam(){return copy(copiedCam);},get parity(){return !!(project&&HMComposeClient.isPlatePackShow(project.show));},get pickerOpen(){return !!(project&&(!HMComposeClient.isPlatePackShow(project.show)||pickerOpen));},get charHonesty(){return project?HMComposeClient.charHonesty(project.show):null;},get dirtyChecklist(){return project?HMComposeClient.parityDirtyChecklist(project):null;},get historyIndex(){return historyIndex;},get historyLength(){return history.length;},restore(delta){return restore(delta);},editProject(fn){edit(()=>{const nextSel=fn(project);if(Number.isInteger(nextSel)&&nextSel>=0&&nextSel<project.show.atoms.length){selected=nextSel;rangeAnchor=selected;rangeEnd=selected;time=startOf(selected);}});},destinationToken,commitCandidate,get pendingCommit(){return snapshotCommit;},builtIn,status,compile,compileB,renderAt,renderStageAt,renderStageBAt,sampleStageFrameAt,recordSeekPreviewCall,clearSeekPreviewWarnings,seekToPeek,downloadPeekPng,downloadAllPeeksZip,renderFramePeekStrip,load,openProject,isDisposableProject,importImages,moveClip,loadB,openReferenceB,selectBSource,snapshotAToB,toggleAb,download,safe,on,$,copy,get renderer(){return renderer;},get rendererB(){return rendererB;},pause,get timingPacks(){return copy(timingPacks||DEFAULT_TIMING_PACKS);},get beatBlocks(){return copy(beatBlockList());},get beatBlockId(){return beatBlockId;},get duration(){return duration();},get durationB(){return durationB();},get trackMute(){return {...trackMute};},setTrackMute,get recording(){return recording;},set recording(v){recording=v;},update};
   window.ready=boot().catch(e=>{status('Could not open editor: '+e.message,true);throw e;});
 })();
