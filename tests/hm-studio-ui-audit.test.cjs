@@ -162,3 +162,50 @@ test('HM-MOBILE-USABILITY: single-row phone topbar, sticky Preview 2-mode switch
   assert.match(gp, /gestureHudUndo/);
   assert.match(css, /position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline/);
 });
+
+test('HM-ISSUE-310: Start-from-scratch & Post-AI editing usability improvements (FE-only)', () => {
+  const appJs = read('public/ui/app.js');
+  const exportsJs = read('public/ui/exports.js');
+  const receiptJs = read('public/ui/import-receipt.js');
+  const htmlImportJs = read('public/ui/html-import.js');
+  const gp = read('public/ui/gesture-pad.js');
+
+  // Scenario 1: Blank project starts truly clean (no leaked demo plates, non-parity, Onion off),
+  // touch beat reorder controls exist, replace-plate banner exists, and stage accepts dropped images
+  assert.match(appJs, /compose_mode:'free',parity_mode:false[\s\S]{0,180}layouts:\{\},media:\[\],assets:\{\}/);
+  assert.ok(html.includes('id="moveClipLeft"') && html.includes('id="moveClipRight"'), 'Timeline includes Move <- / -> touch buttons');
+  assert.ok(html.includes('id="replacePlateBanner"') && html.includes('id="cancelReplacePlate"'), 'Media includes active Replace Plate banner + Cancel');
+  assert.match(gp, /id: 'gesturePrevBeat'/);
+  assert.match(gp, /id: 'gestureActMoveLeft'/);
+  assert.match(exportsJs, /S\.importImages\(dropped\)/);
+  assert.match(receiptJs, /importReceiptAddTimeline/);
+
+  // Scenario 2: Preview Import Banner, honest format-error badge, raw HTML title/alt/relative-img extraction,
+  // auto-snapshot Original AI import into B ref, and live mobile toast pill
+  assert.match(uiLayout, /mountPreviewImportBanner/);
+  assert.match(uiLayout, /mountLiveToast/);
+  assert.match(uiLayout, /Open AI HTML \/ Project/);
+  assert.match(receiptJs, /Import failed · check format/);
+  assert.match(exportsJs, /Original AI import · /);
+  assert.match(htmlImportJs, /function extractHtmlTitle/);
+  assert.match(htmlImportJs, /function isSafeRelativeImageRef/);
+
+  // Non-clipping empty stage & anchored mobile project menu CSS
+  assert.match(css, /#paneA \.stage-surround:has\(#emptyStage:not\(\[hidden\]\)\)\{aspect-ratio:auto/);
+  assert.match(css, /anchor-name:--mobile-project-menu-btn/);
+  assert.match(css, /body\.studio-gallery \.workspace:has\(#shellFocusPreview:checked\) #studioPreviewDeck\{grid-column:1 \/ -1;grid-row:9/);
+
+  // Direct unit check on raw AI HTML metadata + mixed relative <img> preservation
+  const HMHtmlImport = require(path.join(ROOT, 'public/ui/html-import.js'));
+  const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7Z0ioAAAAASUVORK5CYII=';
+  const parsed = HMHtmlImport.parseMotionHtml(
+    `<!doctype html><html><head><title>AI Alley Duel</title></head><body><figure><img src="${tinyPng}" alt="Opening Guard"></figure><figure><img src="plates/P06.png" alt="Counter Kick"></figure></body></html>`,
+    { fileName: 'alley.html' }
+  );
+  assert.equal(parsed.kind, 'raw-html-images');
+  assert.equal(parsed.project.show.title, 'AI Alley Duel');
+  assert.equal(parsed.project.show.atoms.length, 2);
+  assert.equal(parsed.project.show.atoms[0].label, 'Opening Guard');
+  assert.equal(parsed.project.show.atoms[1].label, 'Counter Kick');
+  assert.equal(parsed.project.layouts['imported-html-layout.json'].P02.full, 'plates/P06.png');
+});

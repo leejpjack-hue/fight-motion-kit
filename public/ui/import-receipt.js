@@ -201,6 +201,7 @@
       exportReady: typeof src.exportReady === 'boolean' ? src.exportReady : null,
       totalDurationS: Number.isFinite(+src.totalDurationS) ? +src.totalDurationS : null,
       suggestedMatches: Array.isArray(src.suggestedMatches) ? src.suggestedMatches.slice() : [],
+      addableMediaIds: Array.isArray(src.addableMediaIds) ? src.addableMediaIds.slice() : [],
       canNormalizePacing: Boolean(src.canNormalizePacing),
       quarantineDraft: Boolean(src.quarantineDraft),
       providerCalls: 0,
@@ -286,10 +287,13 @@
     }
     meta.appendChild(el(doc, 'span', { 'data-receipt': 'missing-count' }, receipt.missing.length + ' missing'));
     if (receipt.exportReady !== null) {
+      var readyText = receipt.exportReady
+        ? 'Export Video ready'
+        : (receipt.status === 'error' && !receipt.relinkable ? 'Import failed · check format' : 'Needs relink before export');
       meta.appendChild(el(doc, 'span', {
         'data-receipt': 'export-ready',
         class: 'import-receipt-ready-badge' + (receipt.exportReady ? ' is-ready' : ' is-needs-fix'),
-      }, receipt.exportReady ? 'Export Video ready' : 'Needs relink before export'));
+      }, readyText));
     }
     meta.appendChild(el(doc, 'span', { 'data-receipt': 'provider' }, 'No provider · local only'));
 
@@ -322,13 +326,27 @@
     box.appendChild(landedWrap);
     box.appendChild(missingWrap);
 
+    var showAddTimeline = Boolean(receipt.addableMediaIds && receipt.addableMediaIds.length);
     var showRelink = Boolean(receipt.relinkable && receipt.status === 'partial' && receipt.missing.length);
     var showAutoMatch = Boolean(receipt.suggestedMatches && receipt.suggestedMatches.length);
     var showNormalize = Boolean(receipt.canNormalizePacing);
     var showQuarantine = Boolean(receipt.quarantineDraft);
     var showHint = Boolean(receipt.formatHint);
-    if (showRelink || showAutoMatch || showNormalize || showQuarantine || showHint) {
+    if (showAddTimeline || showRelink || showAutoMatch || showNormalize || showQuarantine || showHint) {
       var actions = el(doc, 'div', { class: 'import-receipt-actions' });
+      if (showAddTimeline) {
+        var addTlBtn = el(doc, 'button', {
+          id: 'importReceiptAddTimeline',
+          type: 'button',
+          class: 'primary',
+        }, 'Add ' + receipt.addableMediaIds.length + ' clip' + (receipt.addableMediaIds.length === 1 ? '' : 's') + ' to timeline');
+        addTlBtn.onclick = function () {
+          if (typeof doc.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
+            doc.dispatchEvent(new root.CustomEvent('hm:receipt-add-to-timeline', { detail: receipt.addableMediaIds }));
+          }
+        };
+        actions.appendChild(addTlBtn);
+      }
       if (showAutoMatch) {
         var autoBtn = el(doc, 'button', {
           id: 'importReceiptAutoMatch',
@@ -457,6 +475,9 @@
   function dismiss() {
     currentReceipt = null;
     renderReceipt(null);
+    if (typeof document !== 'undefined' && typeof root.CustomEvent === 'function') {
+      document.dispatchEvent(new root.CustomEvent('hm:importreceipt', { detail: null }));
+    }
   }
 
   function mount() {

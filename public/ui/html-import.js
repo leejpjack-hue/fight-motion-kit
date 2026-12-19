@@ -525,38 +525,110 @@
     };
   }
 
+  function decodeBasicEntities(str) {
+    return String(str || '')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function extractHtmlTitle(htmlText) {
+    var m = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(htmlText || '');
+    if (!m || !m[1]) return '';
+    return decodeBasicEntities(m[1].replace(/<[^>]+>/g, '')).slice(0, 120);
+  }
+
+  function extractAttr(attrs, name) {
+    var re = new RegExp('\\b' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')', 'i');
+    var m = re.exec(attrs || '');
+    return m ? decodeBasicEntities(m[1] != null ? m[1] : m[2]) : '';
+  }
+
+  function isSafeRelativeImageRef(ref) {
+    var s = trimStr(ref).replace(/^\.\//, '');
+    if (!s || s.length > 260) return false;
+    if (/^(?:[a-z]+:|\/\/|\/)/i.test(s) || s.indexOf('..') >= 0 || s.indexOf('\\') >= 0) return false;
+    return /^[a-zA-Z0-9_./-]+\.(?:png|jpe?g|webp)$/i.test(s);
+  }
+
   function extractInlineDataImages(htmlText, fileName, localFiles) {
     if (typeof htmlText !== 'string' || !htmlText) return null;
-    var matches = htmlText.match(INLINE_DATA_IMG_RE) || [];
     var seen = Object.create(null);
-    var unique = [];
-    for (var i = 0; i < matches.length; i++) {
+    var entries = [];
+    var imgRe = /<img\b([^>]*)>(?:\s*<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>)?/gi;
+    var m;
+    while ((m = imgRe.exec(htmlText)) !== null) {
+      var attrs = m[1] || '';
+      var figCap = m[2] ? decodeBasicEntities(m[2].replace(/<[^>]+>/g, '')).slice(0, 80) : '';
+      var src = extractAttr(attrs, 'src');
+      if (!src) continue;
+      var label = (extractAttr(attrs, 'alt') || figCap || extractAttr(attrs, 'aria-label') || '').slice(0, 80);
+      if (DATA_IMG_RE.test(src)) {
+        if (Object.prototype.hasOwnProperty.call(seen, src)) continue;
+        seen[src] = true;
+        entries.push({ kind: 'inline', uri: src, label: label });
+      } else if (isSafeRelativeImageRef(src)) {
+        var cleanRef = src.replace(/^\.\//, '');
+        if (Object.prototype.hasOwnProperty.call(seen, cleanRef)) continue;
+        seen[cleanRef] = true;
+        entries.push({ kind: 'external', ref: cleanRef, label: label });
+      }
+      if (entries.length >= 120) break;
+    }
+
+    var matches = htmlText.match(INLINE_DATA_IMG_RE) || [];
+    for (var i = 0; i < matches.length && entries.length < 120; i++) {
       var uri = matches[i];
       if (!uri || Object.prototype.hasOwnProperty.call(seen, uri)) continue;
       seen[uri] = true;
-      unique.push(uri);
-      if (unique.length >= 120) break;
+      entries.push({ kind: 'inline', uri: uri, label: '' });
     }
-    if (!unique.length) return null;
+    if (!entries.length) return null;
+
     var showId = normalizeShowId('', fileName);
+    var docTitle = extractHtmlTitle(htmlText);
     var layoutMap = {};
     var media = [];
     var assets = mergeAssets(null, null, localFiles);
-    var atoms = unique.map(function (uri, idx) {
+    var inlineCount = 0;
+    var externalMissingCount = 0;
+    var atoms = entries.map(function (item, idx) {
       var pid = 'P' + String(idx + 1).padStart(2, '0');
-      var assetKey = 'html-inline/' + pid + '.png';
-      assets[assetKey] = uri;
+      var assetKey;
+      if (item.kind === 'inline') {
+        inlineCount++;
+        assetKey = 'html-inline/' + pid + '.png';
+        assets[assetKey] = item.uri;
+      } else {
+        assetKey = item.ref;
+        if (!assets[assetKey]) {
+          var base = basename(assetKey).toLowerCase();
+          var localKeys = localFiles ? Object.keys(localFiles) : [];
+          for (var lk = 0; lk < localKeys.length; lk++) {
+            if (basename(localKeys[lk]).toLowerCase() === base && DATA_IMG_RE.test(localFiles[localKeys[lk]])) {
+              assets[assetKey] = localFiles[localKeys[lk]];
+              break;
+            }
+          }
+        }
+        if (!assets[assetKey]) externalMissingCount++;
+      }
       layoutMap[pid] = { full: assetKey };
+      var mediaName = item.kind === 'external' ? basename(assetKey).replace(/\.[^.]+$/, '') || pid : pid;
       media.push({
         id: 'm-' + (idx + 1),
-        name: pid,
+        name: mediaName,
         src: assetKey,
         layoutSource: LAYOUT_KEY,
         plateId: pid,
       });
       return {
         id: 'beat-' + String(idx + 1).padStart(2, '0'),
-        label: 'Shot ' + (idx + 1),
+        label: item.label || ('Shot ' + (idx + 1)),
         kind: 'duo',
         duration_s: 0.75,
         plates_needed: 1,
@@ -570,17 +642,21 @@
     var layouts = {};
     layouts[LAYOUT_KEY] = layoutMap;
     return {
-      version: 1,
-      show: {
-        show_id: showId,
-        title: (fileName ? basename(fileName).replace(/\.[^.]+$/, '') : '') || 'Extracted AI HTML',
-        atoms: atoms,
-        bg: {},
-        overlays: [],
+      project: {
+        version: 1,
+        show: {
+          show_id: showId,
+          title: docTitle || (fileName ? basename(fileName).replace(/\.[^.]+$/, '') : '') || 'Extracted AI HTML',
+          atoms: atoms,
+          bg: {},
+          overlays: [],
+        },
+        layouts: layouts,
+        media: media,
+        assets: assets,
       },
-      layouts: layouts,
-      media: media,
-      assets: assets,
+      inlineCount: inlineCount,
+      externalMissingCount: externalMissingCount,
     };
   }
 
@@ -669,14 +745,32 @@
     // Reject active SVG/HTML/JS data URI payloads before raw image fallback
     var blockedSchemes = sec && typeof sec.detectBlockedUriSchemes === 'function' ? sec.detectBlockedUriSchemes(htmlText) : [];
 
-    // 4. Generic AI-generated HTML containing inline data:image/* assets
-    var rawImagesProject = extractInlineDataImages(htmlText, fileName, localFiles);
-    if (rawImagesProject) {
-      var rawWarn = [
-        'Extracted ' +
-          rawImagesProject.show.atoms.length +
-          ' inline image(s) from raw HTML into sequential 0.75s clips.',
-      ];
+    // 4. Generic AI-generated HTML containing inline data:image/* or local relative <img> assets
+    var rawImagesResult = extractInlineDataImages(htmlText, fileName, localFiles);
+    if (rawImagesResult && rawImagesResult.project) {
+      var rawImagesProject = rawImagesResult.project;
+      var rawWarn = [];
+      if (rawImagesResult.inlineCount > 0) {
+        rawWarn.push(
+          'Extracted ' +
+            rawImagesResult.inlineCount +
+            ' inline image(s) from raw HTML into sequential 0.75s clips.'
+        );
+      }
+      if (rawImagesResult.externalMissingCount > 0) {
+        rawWarn.push(
+          'Found ' +
+            rawImagesResult.externalMissingCount +
+            ' external image reference(s) that need relinking.'
+        );
+      }
+      if (!rawWarn.length) {
+        rawWarn.push(
+          'Extracted ' +
+            rawImagesProject.show.atoms.length +
+            ' image(s) from raw HTML into sequential 0.75s clips.'
+        );
+      }
       if (blockedSchemes.length) {
         rawWarn.push('Ignored unsafe URI scheme(s): ' + blockedSchemes.join(', ') + '.');
       }
