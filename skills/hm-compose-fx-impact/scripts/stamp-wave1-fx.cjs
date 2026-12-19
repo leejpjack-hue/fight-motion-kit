@@ -20,7 +20,8 @@ const BLEND_MODES = new Set(['source-over', 'screen', 'lighter', 'multiply', 'ov
 // Beats that land a hit; --all-action-beats stamps only these.
 const ACTION_BEAT_CLASSES = new Set([
   'clash', 'straight', 'jab', 'hook', 'uppercut', 'elbow',
-  'knee', 'front_kick', 'sweep'
+  'knee', 'front_kick', 'sweep',
+  'counter', 'slash', 'impact', 'finish', 'aerial'
 ]);
 
 function fail(code, message) {

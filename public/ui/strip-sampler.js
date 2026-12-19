@@ -125,14 +125,17 @@ function stripSamplerBundle() {
     var w = Math.max(1, +g.w || 1);
     var h = Math.max(1, +g.h || 1);
     var bodyH = Math.max(1, +g.body_h || h);
-    var floorY = Number.isFinite(+(strip && strip.floor_y))
-      ? +(strip.floor_y)
-      : (Number.isFinite(+stageFloorY) ? +stageFloorY : DEFAULT_FLOOR_Y);
+    var floorY = Number.isFinite(+meta.stage_y)
+      ? +meta.stage_y
+      : (Number.isFinite(+(strip && strip.floor_y))
+        ? +(strip.floor_y)
+        : (Number.isFinite(+stageFloorY) ? +stageFloorY : DEFAULT_FLOOR_Y));
     var scale = TARGET_BODY_H / bodyH;
     var destW = w * scale;
     var destH = h * scale;
     var footX = meta.foot_anchor === 'feet' && Number.isFinite(+meta.foot_x) ? +meta.foot_x : w / 2;
-    var destX = STAGE_W / 2 - footX * scale;
+    var anchorX = Number.isFinite(+meta.stage_x) ? +meta.stage_x : STAGE_W / 2;
+    var destX = anchorX - footX * scale;
     var destY = floorY - destH;
     return {
       scale: round6(scale),
@@ -153,10 +156,11 @@ function stripSamplerBundle() {
     var sample = sampleStripAt(entryStrip, clipOffset + localElapsed);
     if (!sample) return null;
     var rect = stripStagePlacement(entryStrip, stageFloorY);
+    var meta = (entryStrip && entryStrip.metadata) || {};
     var ready = Boolean(im && ((typeof im.naturalWidth === 'number' && im.naturalWidth > 0) || im.width > 0));
     if (ready && typeof ctx.drawImage === 'function') {
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = Boolean(meta.smoothing === true);
       ctx.drawImage(
         im,
         sample.sx, sample.sy, sample.sw, sample.sh,
