@@ -101,3 +101,64 @@ test('HM-UI-AUDIT: mobile safe-area, focus clearance, non-truncating filter bar,
   const total = demo.atoms.reduce((s, a) => s + Number(a.duration_s || 0), 0);
   assert.ok(Math.abs(total - 5.0) < 0.001, `Expected 5.00s demo, got ${total}`);
 });
+
+test('HM-GESTURE-PAD: Mobile 05 Gesture Pad follows modern-web-guidance (popover, pan-y scroll safety, >=44px pads, reduced motion)', () => {
+  const gp = read('public/ui/gesture-pad.js');
+  assert.ok(html.includes('<script src="/ui/gesture-pad.js" defer></script>'), 'index.html loads gesture-pad.js');
+  // Feature-detected native Popover API + cursor anchor + focus routing
+  assert.match(gp, /Object\.hasOwn\(HTMLElement\.prototype,\s*'popover'\)/);
+  assert.match(gp, /showPopover\(\{\s*source:\s*menuAnchor\s*\}\)/);
+  // Strictly FE-only, zero photo overlays (dust/fire/pink_slash)
+  assert.doesNotMatch(gp, /\/api\/compose|api\.teqcon\.uk|:8770|wrangler/i);
+  assert.doesNotMatch(gp, /'dust'|'hit_pink'|'fire'/);
+  // Touch scroll safety + opt-in reduced-motion + 44px mobile thumb targets
+  assert.match(css, /#stage\{touch-action:pan-y\}/);
+  assert.match(css, /\.stage-surround\[data-cam-draw="true"\] #stage\{touch-action:none/);
+  assert.match(css, /@media\(prefers-reduced-motion:no-preference\)\{\.gesture-pad-toast\{transition:opacity/);
+  assert.match(css, /\.gpad-btn\{[^}]*min-height:44px/);
+  assert.match(css, /\.workspace:has\(#shellFocusPreview:checked\) #gesturePadDeck\{display:grid;order:4\}/);
+});
+
+test('HM-KINETIC-GALLERY: New Option 3 production layer follows modern-web-guidance & nano-banana-parallax', () => {
+  const kg = read('public/ui/kinetic-gallery.js');
+  assert.ok(html.includes('class="shell studio-gallery"'), 'index.html activates studio-gallery theme');
+  assert.ok(html.includes('<script src="/ui/kinetic-gallery.js" defer></script>'), 'index.html loads kinetic-gallery.js');
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/ui/assets/gallery-stone-well.jpg')), 'gallery-stone-well.jpg exists in public/ui/assets');
+  // Strictly FE-only & zero photo overlays (dust/fire/hit_pink)
+  assert.doesNotMatch(kg, /\/api\/compose|api\.teqcon\.uk|:8770|wrangler/i);
+  assert.doesNotMatch(kg, /'dust'|'hit_pink'|'fire'/);
+  // Optical rack-focus resets filter to none & respects reduced-motion + coarse pointer
+  assert.match(kg, /prefers-reduced-motion: reduce/);
+  assert.match(kg, /pointer: coarse/);
+  assert.match(kg, /classList\.toggle\('is-soft'/);
+  assert.match(css, /\.gallery-lightwell-img\{[^}]*filter:none/);
+  assert.match(css, /\.gallery-lightwell-img\.is-soft\{filter:blur\(6px\)\}/);
+  assert.match(css, /body\.studio-gallery .studio-beat-list\{[^}]*scroll-snap-type:x proximity/);
+  assert.match(css, /\.gallery-field input\[type="text"\]\{font-size:16px;min-height:44px\}/);
+});
+
+test('HM-MOBILE-USABILITY: single-row phone topbar, sticky Preview 2-mode switch, 1-to-1 FX sync, ARIA/popover & OS text-scale fixes', () => {
+  const gp = read('public/ui/gesture-pad.js');
+  const kg = read('public/ui/kinetic-gallery.js');
+  assert.match(html, /<meta name="text-scale" content="scale">/);
+  // Popover button-group semantics (no incomplete role="menu" without arrow-key nav) + aria-expanded sync
+  assert.doesNotMatch(gp, /setAttribute\('role',\s*'menu'\)/);
+  assert.doesNotMatch(gp, /setAttribute\('aria-haspopup',\s*'menu'\)/);
+  assert.match(gp, /setAttribute\('aria-expanded'/);
+  // No invalid aria-pressed on label-swapping Play exchange button
+  assert.doesNotMatch(kg, /playBtn\.setAttribute\('aria-pressed'/);
+  // Decorative light-well image deprioritized for LCP
+  assert.match(kg, /img\.fetchPriority = 'low'/);
+  // 1-to-1 canonical FX set shared between Gesture Pad and Quick Beat Sheet
+  for (const fx of ['none', 'shake', 'hit_orange', 'hitstop_2f', 'fist_pressure', 'speed_lines']) {
+    assert.ok(gp.includes(`fx: '${fx}'`), `gesture-pad.js includes canonical FX ${fx}`);
+    assert.ok(kg.includes(`id: '${fx}'`), `kinetic-gallery.js includes canonical FX ${fx}`);
+  }
+  // Single-row mobile project menu + mobile Preview 2-mode switcher + collapsed developer exports
+  assert.match(uiLayout, /mountMobileProjectMenu/);
+  assert.match(uiLayout, /exportAdvancedWrap/);
+  assert.match(uiLayout, /!\('closedBy' in HTMLDialogElement\.prototype\)/);
+  assert.match(gp, /mobilePreviewModeBar/);
+  assert.match(gp, /gestureHudUndo/);
+  assert.match(css, /position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline/);
+});
