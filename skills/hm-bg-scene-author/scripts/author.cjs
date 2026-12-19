@@ -150,7 +150,69 @@ function applyBackgroundRunPreset(input, runPresetId, packs, overrides, C) {
   return { version: 1, show };
 }
 
-function authorBackgroundScene(input, brief, C) {
+function parseLocationSpec(raw) {
+  const parts = String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!parts.length) throw new Error('--location requires key=value pairs (id,src,t0,t1,...).');
+  const map = {};
+  for (const part of parts) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) throw new Error('Invalid --location token (expected key=value): ' + part);
+    const k = part.slice(0, eq).trim();
+    const v = part.slice(eq + 1).trim();
+    map[k] = v;
+  }
+  const id = map.id;
+  if (!id) throw new Error('--location needs id=...');
+  const t0 = Number(map.t0);
+  const t1 = Number(map.t1);
+  if (!Number.isFinite(t0) || t0 < 0 || !Number.isFinite(t1) || !(t1 > t0)) {
+    throw new Error('--location "' + id + '" needs valid t0 and t1 with t1 > t0.');
+  }
+  const src = map.src === 'null' || map.src === '' ? null : map.src;
+  const row = { id, src, t0: Math.round(t0 * 10000) / 10000, t1: Math.round(t1 * 10000) / 10000 };
+  if (map.crop) row.crop = parseCrop(map.crop);
+  if (map.preset) {
+    const amount = map.amount != null ? Number(map.amount) : 0.4;
+    if (!Number.isFinite(amount) || amount < 0 || amount > 1) throw new Error('--location amount must be 0..1.');
+    const motion = { preset: map.preset, amount };
+    if (map.clock) motion.clock = map.clock;
+    mergeRunMotionOverrides(motion, {
+      speed_px_s: map['speed-px-s'] ?? map.speed_px_s,
+      tile_mode: map['tile-mode'] ?? map.tile_mode,
+      stride_bob: map['stride-bob'] ?? map.stride_bob,
+      motion_blur: map['motion-blur'] ?? map.motion_blur,
+    });
+    row.motion = motion;
+  }
+  return row;
+}
+
+function applyBackgroundLocations(input, locationSpecs, opts, C) {
+  C = C || globalThis.HMComposeClient;
+  const project = JSON.parse(JSON.stringify(input));
+  const wrapped = !!(project && project.show && project.show.show_id);
+  const show = wrapped ? project.show : project;
+  if (!show || typeof show !== 'object' || Array.isArray(show) || !show.show_id) throw new Error('Project needs a show_id.');
+  const rows = locationSpecs.map(spec => (typeof spec === 'string' ? parseLocationSpec(spec) : spec));
+  show.bg = show.bg && typeof show.bg === 'object' && !Array.isArray(show.bg) ? show.bg : {};
+  if (show.bg.locations && !opts?.replace) {
+    throw new Error('This project already has background locations. Pass --replace to overwrite them.');
+  }
+  for (const row of rows) {
+    if (row.motion && typeof C.validBackgroundMotion === 'function' && !C.validBackgroundMotion(row.motion)) {
+      throw new Error('Invalid background motion on location ' + row.id + '.');
+    }
+  }
+  show.bg.locations = rows;
+  if (wrapped) {
+    project.show = show;
+    if (project.version == null) project.version = 1;
+    return project;
+  }
+  return { version: 1, show };
+}
+
+function authorBackgroundScene(input, brief, C, opts) {
   C = C || globalThis.HMComposeClient;
   if (!C || typeof backgroundMotionFrame !== 'function' || typeof backgroundMotionSupport !== 'function') {
     throw new Error('Background motion helpers are not loaded.');
@@ -180,8 +242,8 @@ function authorBackgroundScene(input, brief, C) {
   const bg = show.bg && typeof show.bg === 'object' && !Array.isArray(show.bg) ? show.bg : null;
   if (!bg || typeof bg[layer] !== 'string' || !bg[layer]) throw new Error('The ' + layer + ' background image is missing. Choose one in Background before authoring a crop.');
   if (bg.crops != null && (typeof bg.crops !== 'object' || Array.isArray(bg.crops))) throw new Error('Project background crops are not a base/swap map.');
-  if (bg.crops && bg.crops[layer]) throw new Error('This layer already has a crop. Edit it in Background, or author a copy of the project.');
-  if (bg.motion) throw new Error('This project already has background motion. Edit it in Background, or author a copy of the project.');
+  if (bg.crops && bg.crops[layer] && !opts?.replace) throw new Error('This layer already has a crop. Edit it in Background, or author a copy of the project.');
+  if (bg.motion && !opts?.replace) throw new Error('This project already has background motion. Edit it in Background, or author a copy of the project.');
 
   const isScroll = typeof C.isScrollBackgroundPreset === 'function' && C.isScrollBackgroundPreset(preset);
   let crop;
@@ -220,18 +282,31 @@ function parseCrop(text) {
 }
 
 function parseArgs(argv) {
-  const allowed = new Set(['project', 'out', 'place', 'brief', 'crop', 'preset', 'amount', 'clock', 'layer', 'repo', 'pack', 'run-preset', 'speed-px-s', 'tile-mode', 'stride-bob', 'motion-blur']);
-  const args = {};
+  const allowed = new Set(['project', 'out', 'place', 'brief', 'crop', 'preset', 'amount', 'clock', 'layer', 'repo', 'pack', 'run-preset', 'speed-px-s', 'tile-mode', 'stride-bob', 'motion-blur', 'format', 'location']);
+  const flags = new Set(['replace']);
+  const args = { locations: [] };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (!token.startsWith('--')) throw new Error('Unknown or incomplete argument: ' + token);
     const key = token.slice(2);
+    if (flags.has(key)) {
+      args[key] = true;
+      continue;
+    }
+    if (key === 'location') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('Unknown or incomplete argument: ' + token);
+      args.locations.push(argv[++i]);
+      continue;
+    }
     if (!allowed.has(key) || !argv[i + 1] || argv[i + 1].startsWith('--') || Object.hasOwn(args, key)) {
       throw new Error('Unknown or incomplete argument: ' + token);
     }
     args[key] = argv[++i];
   }
   if (!args.project || !args.out) throw new Error('--project and --out are required.');
+  if (args.format && args.format !== 'project' && args.format !== 'show') {
+    throw new Error('--format must be project or show.');
+  }
   return args;
 }
 
@@ -240,8 +315,16 @@ async function composeStamped(repo, show) {
   return globalThis.HMComposeClient.composeShow(show, {
     cameraPresets: read('presets/camera_presets.json'),
     fxPresets: read('presets/fx_presets.json'),
+    cutPresets: read('presets/cut_transitions.json'),
     loadJson: async rel => read(rel),
   });
+}
+
+function writeStampedOutput(outPath, stamped, args) {
+  const format = args.format || 'project';
+  const payload = format === 'show' ? stamped.show : stamped;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n', { flag: args.replace ? 'w' : 'wx' });
 }
 
 async function main(argv) {
@@ -250,9 +333,19 @@ async function main(argv) {
   const C = loadEngine(repo);
   const projectPath = path.resolve(args.project);
   const outPath = path.resolve(args.out);
-  if (!outPath.endsWith('.motion.json')) throw new Error('--out must be a new .motion.json file.');
-  if (projectPath === outPath) throw new Error('--out must be a different file from --project.');
+  const format = args.format || 'project';
+  if (format === 'project' && !outPath.endsWith('.motion.json')) throw new Error('--out must be a new .motion.json file.');
+  if (format === 'show' && !outPath.endsWith('.json')) throw new Error('--out must be a .json file.');
+  if (projectPath === outPath && !args.replace) throw new Error('--out must be a different file from --project.');
   const input = JSON.parse(fs.readFileSync(projectPath, 'utf8'));
+  if (args.locations && args.locations.length) {
+    const stamped = applyBackgroundLocations(input, args.locations, { replace: Boolean(args.replace) }, C);
+    const result = await composeStamped(repo, stamped.show);
+    if (!result.ok) throw new Error(result.errors.join('; '));
+    writeStampedOutput(outPath, stamped, args);
+    console.log('Wrote ' + outPath + ' with ' + stamped.show.bg.locations.length + ' background location(s). Character cameras unchanged.');
+    return;
+  }
   if (args.pack) {
     for (const key of ['place', 'brief', 'crop', 'preset', 'amount', 'clock', 'layer', 'run-preset', 'speed-px-s', 'tile-mode', 'stride-bob', 'motion-blur']) {
       if (args[key] != null) throw new Error('A motion pack does not take scene author fields. Drop --' + key + '.');
@@ -261,8 +354,7 @@ async function main(argv) {
     const stamped = applyBackgroundMotionPack(input, args.pack, packs, C);
     const result = await composeStamped(repo, stamped.show);
     if (!result.ok) throw new Error(result.errors.join('; '));
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, JSON.stringify(stamped, null, 2) + '\n', { flag: 'wx' });
+    writeStampedOutput(outPath, stamped, args);
     const motion = args.pack === 'rhythm' ? 'rhythm' : stamped.show.bg && stamped.show.bg.motion && stamped.show.bg.motion.preset;
     console.log('Wrote ' + outPath + ' pack ' + args.pack + (motion && motion !== 'rhythm' ? ' ' + motion : '') + '. Character cameras unchanged. Open it and edit Background.');
     return;
@@ -283,8 +375,7 @@ async function main(argv) {
     const stamped = applyBackgroundRunPreset(input, args['run-preset'], packs, overrides, C);
     const result = await composeStamped(repo, stamped.show);
     if (!result.ok) throw new Error(result.errors.join('; '));
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, JSON.stringify(stamped, null, 2) + '\n', { flag: 'wx' });
+    writeStampedOutput(outPath, stamped, args);
     const motion = (stamped.show.bg && (stamped.show.bg.motion || (stamped.show.bg.locations && stamped.show.bg.locations[0] && stamped.show.bg.locations[0].motion))) || {};
     console.log('Wrote ' + outPath + ' run preset ' + args['run-preset'] + ' ' + (motion.preset || '') + '. Character cameras unchanged. Open it and edit Background.');
     return;
@@ -305,11 +396,10 @@ async function main(argv) {
     if (!Number.isFinite(amount)) throw new Error('Motion amount must be a number from 0 to 1.');
     brief.amount = amount;
   }
-  const stamped = authorBackgroundScene(input, brief, C);
+  const stamped = authorBackgroundScene(input, brief, C, { replace: Boolean(args.replace) });
   const result = await composeStamped(repo, stamped.show);
   if (!result.ok) throw new Error(result.errors.join('; '));
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, JSON.stringify(stamped, null, 2) + '\n', { flag: 'wx' });
+  writeStampedOutput(outPath, stamped, args);
   const layer = brief.layer || 'base';
   const crop = stamped.show.bg.crops[layer];
   const motion = stamped.show.bg.motion;
@@ -323,4 +413,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, authorBackgroundScene, applyBackgroundMotionPack, applyBackgroundRunPreset };
+module.exports = { main, authorBackgroundScene, applyBackgroundMotionPack, applyBackgroundRunPreset, applyBackgroundLocations, parseLocationSpec };

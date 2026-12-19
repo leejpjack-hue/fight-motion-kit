@@ -250,7 +250,7 @@
     if(isNativeAtlasManifest(raw))return normalizeAtlas(raw);
     // Deliberately bounded subset of producer 6a3f4c4. No arbitrary reports/run files.
     const provenance='scale source_rect top_margin_px cell_height_cap body_height_target foot_anchor drift_px foot_sway_px foot_x anchor source_cut events'.split(' ');
-    const fields=new Set(('frames w h body_h fps delay_ms cycle_frames cycle_seconds source_fps kind loop hold_last returns end_frame subsampled cell_cap sample_indices body_ref body_ref_frame body_src_h warnings').split(' ').concat(provenance,finalFields));
+    const fields=new Set(('frames w h body_h fps delay_ms cycle_frames cycle_seconds source_fps kind loop hold_last returns end_frame subsampled cell_cap sample_indices body_ref body_ref_frame body_src_h warnings smoothing stage_x stage_y').split(' ').concat(provenance,finalFields));
     for(const key of Object.keys(raw))if(!fields.has(key)){
       if(ROOT_MOTION_KEYS.includes(key))throw Error('Unsupported strip field: '+key+' — '+ROOT_MOTION_REASON);
       throw Error('Unsupported strip field: '+key);
@@ -262,7 +262,9 @@
     if(body_h>h)throw Error('body_h must fit the cell; it is the standing-height reference.');
     for(const key of ['fps','delay_ms','cycle_seconds','source_fps','body_src_h'])if(raw[key]!==undefined)positive(raw[key],key);
     for(const key of ['cycle_frames','cell_cap'])if(raw[key]!==undefined)integer(raw[key],key);
-    for(const key of ['loop','hold_last','returns','subsampled'])if(raw[key]!==undefined&&typeof raw[key]!=='boolean')throw Error(key+' must be boolean.');
+    for(const key of ['loop','hold_last','returns','subsampled','smoothing'])if(raw[key]!==undefined&&typeof raw[key]!=='boolean')throw Error(key+' must be boolean.');
+    if(raw.stage_x!==undefined&&(typeof raw.stage_x!=='number'||!Number.isFinite(raw.stage_x)||raw.stage_x<-2560||raw.stage_x>3840))throw Error('Invalid stage_x.');
+    if(raw.stage_y!==undefined&&(typeof raw.stage_y!=='number'||!Number.isFinite(raw.stage_y)||raw.stage_y<-1440||raw.stage_y>2160))throw Error('Invalid stage_y.');
     for(const key of ['end_frame','body_ref_frame'])if(raw[key]!==undefined)index(raw[key],key);
     if(raw.end_frame!==undefined&&raw.end_frame!==frames-1)throw Error('end_frame must retain the actual final exported cell.');
     if(raw.cycle_frames!==undefined&&raw.cycle_frames<frames)throw Error('cycle_frames cannot be smaller than exported frames.');
@@ -330,7 +332,7 @@
       secondsPerCell=snap?1/rate:ms/1000;timingSource=snap?'delay_ms-integer-rate-snap':'delay_ms-literal';
     }
     positive(secondsPerCell,'cell duration');positive(secondsPerCell*frames,'strip duration');
-    const metadata={};for(const key of ['cycle_frames','cycle_seconds','source_fps','cell_cap','sample_indices','subsampled','body_ref','body_ref_frame','body_src_h',...provenance])if(raw[key]!==undefined)metadata[key]=structuredClone(raw[key]);
+    const metadata={};for(const key of ['cycle_frames','cycle_seconds','source_fps','cell_cap','sample_indices','subsampled','body_ref','body_ref_frame','body_src_h','smoothing','stage_x','stage_y',...provenance])if(raw[key]!==undefined)metadata[key]=structuredClone(raw[key]);
     const warnings=[...(raw.warnings||[])];
     if(raw.subsampled||raw.cycle_frames>frames)warnings.push('Subsampled export: retained cells only; missing source cells are not reconstructed.');
     return {adapter,version:1,status:'playable',geometry:{frames,w,h,body_h},cadence:{secondsPerCell,timingSource},policy:{kind:returns?'once-return':repeat?'repeat':'once',loop:repeat,returns,holdLast,endFrame:frames-1},metadata,warnings};

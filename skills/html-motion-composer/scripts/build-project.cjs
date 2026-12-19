@@ -95,11 +95,15 @@ function emitPlayableHtml(repo, project, result){
  const layoutOverride=opt.layout?read(path.resolve(opt.layout)):null;
  for(const key of new Set(show.atoms.map(a=>a.hero?.layout_source))){if(!key)throw Error('Every atom needs a hero layout');layouts[key]=layoutOverride||read(local(key));}
  const media=[];
+ const assets={};
  for(const [key,layout] of Object.entries(layouts))for(const [id,l]of Object.entries(layout)){
+  if(l.strip)continue;
   const dir=path.posix.dirname(key);const src=l.full||l.parts?.[0]?.src;if(!src)throw Error('No image for '+id);
   const resolved=src.startsWith('data:')?src:path.posix.join(dir,src);resolveImage(resolved);
   media.push({id:'media-'+media.length,name:id,src:resolved,layoutSource:key,plateId:id});
  }
+ const {canonicalizeStripLayouts}=require('./strip-canonicalize.cjs');
+ await canonicalizeStripLayouts({repo,show,layouts,media,assets,resolveDiskPath:p=>{try{return resolveImage(p);}catch{return null;}}});
  require(path.join(repo,'public/ui/compose-client.js'));
  const validationShow=structuredClone(show);let captionTime=0;
  validationShow.overlays=(validationShow.overlays||[]).filter(o=>!o.editor_caption);
@@ -115,7 +119,7 @@ function emitPlayableHtml(repo, project, result){
  (result.timeline.atoms||[]).forEach(a=>(a.micro_frames||[]).forEach(mf=>{if(mf?.src)paths.add(mf.src);}));
  (result.timeline.fg?.props||[]).forEach(p=>{if(p.src)paths.add(p.src);if(p.effect?.broken_src)paths.add(p.effect.broken_src);});
  for(const o of result.timeline.overlays||[])if(o.src)paths.add(o.src);
- const assets={};for(const key of paths){const f=resolveImage(key);if(f.startsWith('data:'))continue;const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif'}[path.extname(f).toLowerCase()];if(!mime)throw Error('Unsupported image '+f);assets[key]='data:'+mime+';base64,'+fs.readFileSync(f).toString('base64');}
+ for(const key of paths){if(assets[key])continue;const f=resolveImage(key);if(f.startsWith('data:'))continue;const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif'}[path.extname(f).toLowerCase()];if(!mime)throw Error('Unsupported image '+f);assets[key]='data:'+mime+';base64,'+fs.readFileSync(f).toString('base64');}
  const project={version:1,show,layouts,media,assets};
  const target=path.resolve(opt.out);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,JSON.stringify(project));
  let htmlTarget=null;

@@ -13,7 +13,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 // Cycle order is catalog order: freeze_hold → white_flash → whip_cut.
+// Sakuga pack cycles extended anime action cuts without white_flash.
 const CYCLE = 'cycle';
+const SAKUGA = 'sakuga';
+const SAKUGA_ORDER = ['slash_wipe', 'whip_cut', 'zoom_smash'];
 
 function fail(code, message) {
   process.stderr.write('stamp-cut-pack: ' + message + '\n');
@@ -26,7 +29,7 @@ function usage() {
     '  [--out <file>] (default: overwrite show in place, first run saves <show>.bak)',
     '  [--atoms <ids|indices>] e.g. --atoms beat-02,beat-04 or --atoms 1,3',
     '  [--all] stamp every atom i >= 1 (the first atom has no incoming cut)',
-    '  [--pack cycle] (default) cycle freeze_hold -> white_flash -> whip_cut',
+    '  [--pack cycle|sakuga] (default: cycle = freeze_hold -> white_flash -> whip_cut; sakuga = slash_wipe -> whip_cut -> zoom_smash, zero white_flash)',
     '  [--preset <id>] stamp one cut preset on all selected i >= 1 atoms:',
     '    gold: freeze_hold, white_flash, whip_cut',
     '    extended: slash_wipe, impact_invert_cut, zoom_smash, iris_focus',
@@ -88,13 +91,15 @@ function loadCatalog(root) {
   return { file, doc, presets, extendedPresets, allPresets };
 }
 
-// Mode: { cycle: true } or { cycle: false, preset }.
+// Mode: { cycle: true, pack } or { cycle: false, preset }.
 function resolveMode(catalog, args) {
   if (args['preset'] && args['pack'] !== undefined) fail(1, 'pick one of --pack or --preset, not both.\n' + usage());
   const pack = args['pack'];
-  if (pack !== undefined && pack !== CYCLE) fail(3, 'unknown pack "' + pack + '". Only --pack cycle is shipped.');
+  if (pack !== undefined && pack !== CYCLE && pack !== SAKUGA) {
+    fail(3, 'unknown pack "' + pack + '". Shipped packs: cycle, sakuga.');
+  }
   const value = args['preset'];
-  if (value === undefined) return { cycle: true };
+  if (value === undefined) return { cycle: true, pack: pack || CYCLE };
   const list = catalog.allPresets || catalog.presets;
   const preset = list.find(p => p.id === value);
   if (!preset) {
@@ -103,7 +108,12 @@ function resolveMode(catalog, args) {
   return { cycle: false, preset };
 }
 
-function cycleOrder(catalog) {
+function cycleOrder(catalog, pack) {
+  if (pack === SAKUGA) {
+    const byId = new Set((catalog.allPresets || catalog.presets).map(p => p.id));
+    const available = SAKUGA_ORDER.filter(id => byId.has(id));
+    if (available.length) return available;
+  }
   return catalog.presets.map(p => p.id);
 }
 
@@ -168,7 +178,7 @@ function main() {
   const root = repoRoot(args);
   const catalog = loadCatalog(root);
   const mode = resolveMode(catalog, args);
-  const order = mode.cycle ? cycleOrder(catalog) : [mode.preset.id];
+  const order = mode.cycle ? cycleOrder(catalog, mode.pack) : [mode.preset.id];
   const showPath = path.resolve(root, args.show);
   const show = readJson(showPath, 'show');
   const targets = selectTargets(show, args);
@@ -204,7 +214,7 @@ function main() {
   fs.writeFileSync(outPath, JSON.stringify(show, null, 2) + '\n');
 
   const modeLine = mode.cycle
-    ? 'cycle (' + order.join(' -> ') + ')'
+    ? (mode.pack || CYCLE) + ' (' + order.join(' -> ') + ')'
     : mode.preset.id + (mode.preset.label ? ' [' + mode.preset.label + ']' : '');
   process.stdout.write([
     'Cut catalog: ' + catalog.file,
@@ -222,4 +232,4 @@ function describeAtom(show, i) {
 
 if (require.main === module) main();
 
-module.exports = { CYCLE, cutFromPreset, parseArgs, resolveMode, selectTargets };
+module.exports = { CYCLE, SAKUGA, SAKUGA_ORDER, cutFromPreset, parseArgs, resolveMode, cycleOrder, selectTargets };

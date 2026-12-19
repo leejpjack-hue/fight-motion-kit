@@ -934,25 +934,36 @@ function createToolset(opts) {
       if (!/\.html?$/i.test(outHtml)) throw new Error('out_html must end in .html');
 
       const doc = loadDocument(inPath, repoRoot, workspaceRoot, engine);
-      const show = doc.show;
-      const layouts = doc.project.layouts;
-      const composed = await runCompose(show, layouts, presets, engine);
-      if (!composed || composed.ok !== true) {
-        const msg = (composed && Array.isArray(composed.errors) ? composed.errors : ['Compose validation failed']).join('; ');
-        throw new Error('Export aborted because composeShow failed: ' + msg);
-      }
-
-      const media = Array.isArray(doc.project.media) ? doc.project.media.slice() : [];
+      const show = structuredClone(doc.show);
+      const layouts = structuredClone(doc.project.layouts);
+      const media = Array.isArray(doc.project.media) ? structuredClone(doc.project.media) : [];
+      const assets = Object.assign({}, doc.project.assets || {});
       if (!media.length) {
         for (const [key, layout] of Object.entries(layouts)) {
           const dir = path.posix.dirname(key);
           for (const [id, entry] of Object.entries(layout || {})) {
+            if (entry && entry.strip) continue;
             const src = entry && (entry.full || (entry.parts && entry.parts[0] && entry.parts[0].src));
             if (!src) continue;
             const resolved = src.startsWith('data:') ? src : path.posix.join(dir, src);
             media.push({ id: 'media-' + media.length, name: id, src: resolved, layoutSource: key, plateId: id });
           }
         }
+      }
+      const { canonicalizeStripLayouts } = require(path.join(__dirname, '../../skills/html-motion-composer/scripts/strip-canonicalize.cjs'));
+      await canonicalizeStripLayouts({
+        repo: repoRoot,
+        show,
+        layouts,
+        media,
+        assets,
+        resolveDiskPath: key => resolveAssetDiskPath(repoRoot, workspaceRoot, key),
+      });
+
+      const composed = await runCompose(show, layouts, presets, engine);
+      if (!composed || composed.ok !== true) {
+        const msg = (composed && Array.isArray(composed.errors) ? composed.errors : ['Compose validation failed']).join('; ');
+        throw new Error('Export aborted because composeShow failed: ' + msg);
       }
 
       const paths = new Set(media.map(m => m && m.src).filter(Boolean));
@@ -980,7 +991,6 @@ function createToolset(opts) {
       });
       for (const o of composed.timeline.overlays || []) if (o && o.src) paths.add(o.src);
 
-      const assets = Object.assign({}, doc.project.assets || {});
       for (const key of paths) {
         if (/^data:image\//i.test(key) || assets[key]) continue;
         const disk = resolveAssetDiskPath(repoRoot, workspaceRoot, key);
